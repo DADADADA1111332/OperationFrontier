@@ -80,3 +80,21 @@ bool UFrontierGameInstance::SaveProfile()
     Save->SuccessfulExtractions = SuccessfulExtractions;
     return UGameplayStatics::SaveGameToSlot(Save, SaveSlotName, 0);
 }
+
+bool UFrontierGameInstance::CommitExtraction(const TArray<FFrontierInventoryEntry>& Items)
+{
+    const TArray<FFrontierInventoryEntry> PreviousStash = StashItems;
+    const int32 PreviousExtractionCount = SuccessfulExtractions;
+
+    DepositItems(Items);
+    RegisterSuccessfulExtraction();
+
+    if (SaveProfile())
+    {
+        return true;
+    }
+
+    StashItems = PreviousStash;
+    SuccessfulExtractions = PreviousExtractionCount;
+    return false;
+}

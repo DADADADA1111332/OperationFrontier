@@ -44,7 +44,10 @@ private:
     TArray<FFrontierInventoryEntry> StashItems;
 
     UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Stash", meta=(AllowPrivateAccess="true"))
-    int32 SuccessfulExtractions = 0;\n\n    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Economy", meta=(AllowPrivateAccess="true"))\n    int32 Credits = 5000;
+    int32 SuccessfulExtractions = 0;
+
+    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Economy", meta=(AllowPrivateAccess="true"))
+    int32 Credits = 5000;
 
     static const FString SaveSlotName;
 };

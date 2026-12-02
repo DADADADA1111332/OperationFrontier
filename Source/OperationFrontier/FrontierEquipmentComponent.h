@@ -40,6 +40,9 @@ public:
     FName GetEquippedGear(EFrontierGearSlot Slot) const;
 
     UFUNCTION(BlueprintCallable, Category="Equipment")
+    float RepairArmor(bool bHelmet, float RepairAmount);
+
+    UFUNCTION(BlueprintCallable, Category="Equipment")
     float ApplyArmorMitigation(float IncomingDamage, int32 ArmorPenetration, bool bHeadshot);
 
 private:

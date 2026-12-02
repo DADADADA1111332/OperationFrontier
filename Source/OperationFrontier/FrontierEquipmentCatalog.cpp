@@ -38,7 +38,9 @@ namespace
         Add(TEXT("HELMET_SCOUT"),TEXT("Scout Helmet"),EFrontierArmorSlot::Helmet,1,60,0.20f);
         Add(TEXT("HELMET_PATROL"),TEXT("Patrol Helmet"),EFrontierArmorSlot::Helmet,2,85,0.28f);
         Add(TEXT("HELMET_ASSAULT"),TEXT("Assault Helmet"),EFrontierArmorSlot::Helmet,3,110,0.35f);
-        Add(TEXT("HELMET_GUARDIAN"),TEXT("Guardian Helmet"),EFrontierArmorSlot::Helmet,4,135,0.42f);\n        Add(TEXT("HELMET_ELITE"),TEXT("Elite Helmet"),EFrontierArmorSlot::Helmet,5,160,0.48f);\n        Add(TEXT("HELMET_FORTRESS"),TEXT("Fortress Helmet"),EFrontierArmorSlot::Helmet,6,185,0.55f);
+        Add(TEXT("HELMET_GUARDIAN"),TEXT("Guardian Helmet"),EFrontierArmorSlot::Helmet,4,135,0.42f);
+        Add(TEXT("HELMET_ELITE"),TEXT("Elite Helmet"),EFrontierArmorSlot::Helmet,5,160,0.48f);
+        Add(TEXT("HELMET_FORTRESS"),TEXT("Fortress Helmet"),EFrontierArmorSlot::Helmet,6,185,0.55f);
         Add(TEXT("VEST_FIELD"),TEXT("Field Vest"),EFrontierArmorSlot::Vest,1,100,0.22f);
         Add(TEXT("VEST_TACTICAL"),TEXT("Tactical Vest"),EFrontierArmorSlot::Vest,2,130,0.30f);
         Add(TEXT("VEST_ASSAULT"),TEXT("Assault Plate Carrier"),EFrontierArmorSlot::Vest,3,160,0.38f);
@@ -77,7 +79,16 @@ TArray<FFrontierAmmoDefinition> UFrontierEquipmentCatalog::GetAmmo()
     Add(TEXT("AMMO_762_AP"),TEXT("7.62 Armor Piercing"),TEXT("7.62x39"),5,0.92f);
     Add(TEXT("AMMO_9MM_FMJ"),TEXT("9mm FMJ"),TEXT("9x19"),1,1.0f);
     Add(TEXT("AMMO_9MM_AP"),TEXT("9mm AP"),TEXT("9x19"),3,0.88f);
-    Add(TEXT("AMMO_338_AP"),TEXT(".338 AP"),TEXT(".338 Lapua"),6,0.95f);\n    Add(TEXT("AMMO_545_BALL"),TEXT("5.45 Standard"),TEXT("5.45x39"),2,1.0f);\n    Add(TEXT("AMMO_545_AP"),TEXT("5.45 AP"),TEXT("5.45x39"),4,0.90f);\n    Add(TEXT("AMMO_65_MATCH"),TEXT("6.5 Match"),TEXT("6.5 Creedmoor"),4,1.0f);\n    Add(TEXT("AMMO_45_FMJ"),TEXT(".45 FMJ"),TEXT(".45 ACP"),1,1.0f);\n    Add(TEXT("AMMO_45_AP"),TEXT(".45 AP"),TEXT(".45 ACP"),2,0.90f);\n    Add(TEXT("AMMO_46_AP"),TEXT("4.6 AP"),TEXT("4.6x30"),3,0.90f);\n    Add(TEXT("AMMO_308_MATCH"),TEXT(".308 Match"),TEXT("7.62x51"),4,1.0f);\n    Add(TEXT("AMMO_12G_SLUG"),TEXT("12 Gauge Slug"),TEXT("12 Gauge"),2,1.15f);\n    Add(TEXT("AMMO_57_FMJ"),TEXT("5.7 FMJ"),TEXT("5.7x28"),2,1.0f);
+    Add(TEXT("AMMO_338_AP"),TEXT(".338 AP"),TEXT(".338 Lapua"),6,0.95f);
+    Add(TEXT("AMMO_545_BALL"),TEXT("5.45 Standard"),TEXT("5.45x39"),2,1.0f);
+    Add(TEXT("AMMO_545_AP"),TEXT("5.45 AP"),TEXT("5.45x39"),4,0.90f);
+    Add(TEXT("AMMO_65_MATCH"),TEXT("6.5 Match"),TEXT("6.5 Creedmoor"),4,1.0f);
+    Add(TEXT("AMMO_45_FMJ"),TEXT(".45 FMJ"),TEXT(".45 ACP"),1,1.0f);
+    Add(TEXT("AMMO_45_AP"),TEXT(".45 AP"),TEXT(".45 ACP"),2,0.90f);
+    Add(TEXT("AMMO_46_AP"),TEXT("4.6 AP"),TEXT("4.6x30"),3,0.90f);
+    Add(TEXT("AMMO_308_MATCH"),TEXT(".308 Match"),TEXT("7.62x51"),4,1.0f);
+    Add(TEXT("AMMO_12G_SLUG"),TEXT("12 Gauge Slug"),TEXT("12 Gauge"),2,1.15f);
+    Add(TEXT("AMMO_57_FMJ"),TEXT("5.7 FMJ"),TEXT("5.7x28"),2,1.0f);
     Add(TEXT("AMMO_12G_BUCK"),TEXT("12 Gauge Buckshot"),TEXT("12 Gauge"),1,1.0f);
     return A;
 }

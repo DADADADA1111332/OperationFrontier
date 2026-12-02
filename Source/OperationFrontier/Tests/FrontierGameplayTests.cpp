@@ -3,6 +3,8 @@
 #include "Misc/AutomationTest.h"
 #include "../FrontierInventoryComponent.h"
 #include "../FrontierHealthComponent.h"
+#include "../FrontierEquipmentCatalog.h"
+#include "../FrontierEquipmentComponent.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
     FFrontierInventoryStackingTest,

@@ -1,0 +1,50 @@
+#include "FrontierCharacter.h"
+#include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/InputComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+
+AFrontierCharacter::AFrontierCharacter()
+{
+    PrimaryActorTick.bCanEverTick = false;
+    GetCapsuleComponent()->InitCapsuleSize(42.0f, 96.0f);
+    FirstPersonCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FirstPersonCamera"));
+    FirstPersonCamera->SetupAttachment(GetCapsuleComponent());
+    FirstPersonCamera->SetRelativeLocation(FVector(0.0f, 0.0f, 64.0f));
+    FirstPersonCamera->bUsePawnControlRotation = true;
+    bUseControllerRotationYaw = true;
+    GetCharacterMovement()->bOrientRotationToMovement = false;
+    GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+    GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
+}
+
+void AFrontierCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+    Super::SetupPlayerInputComponent(PlayerInputComponent);
+    check(PlayerInputComponent);
+    PlayerInputComponent->BindAxis(TEXT("MoveForward"), this, &AFrontierCharacter::MoveForward);
+    PlayerInputComponent->BindAxis(TEXT("MoveRight"), this, &AFrontierCharacter::MoveRight);
+    PlayerInputComponent->BindAxis(TEXT("Turn"), this, &AFrontierCharacter::Turn);
+    PlayerInputComponent->BindAxis(TEXT("LookUp"), this, &AFrontierCharacter::LookUp);
+    PlayerInputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ACharacter::Jump);
+    PlayerInputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ACharacter::StopJumping);
+    PlayerInputComponent->BindAction(TEXT("Sprint"), IE_Pressed, this, &AFrontierCharacter::StartSprint);
+    PlayerInputComponent->BindAction(TEXT("Sprint"), IE_Released, this, &AFrontierCharacter::StopSprint);
+    PlayerInputComponent->BindAction(TEXT("Crouch"), IE_Pressed, this, &ACharacter::Crouch);
+    PlayerInputComponent->BindAction(TEXT("Crouch"), IE_Released, this, &ACharacter::UnCrouch);
+}
+
+void AFrontierCharacter::MoveForward(float Value)
+{
+    if (Controller && !FMath::IsNearlyZero(Value))
+        AddMovementInput(FRotationMatrix(Controller->GetControlRotation()).GetUnitAxis(EAxis::X), Value);
+}
+void AFrontierCharacter::MoveRight(float Value)
+{
+    if (Controller && !FMath::IsNearlyZero(Value))
+        AddMovementInput(FRotationMatrix(Controller->GetControlRotation()).GetUnitAxis(EAxis::Y), Value);
+}
+void AFrontierCharacter::Turn(float Value) { AddControllerYawInput(Value); }
+void AFrontierCharacter::LookUp(float Value) { AddControllerPitchInput(Value); }
+void AFrontierCharacter::StartSprint() { GetCharacterMovement()->MaxWalkSpeed = SprintSpeed; }
+void AFrontierCharacter::StopSprint() { GetCharacterMovement()->MaxWalkSpeed = WalkSpeed; }

@@ -3,12 +3,69 @@
 #include "Camera/CameraComponent.h"
 #include "Engine/World.h"
 #include "FrontierHealthComponent.h"
+#include "FrontierEquipmentCatalog.h"
 #include "GameFramework/Character.h"
 #include "TimerManager.h"
 
 UFrontierWeaponComponent::UFrontierWeaponComponent()
 {
     PrimaryComponentTick.bCanEverTick = false;
+}
+
+void UFrontierWeaponComponent::BeginPlay()
+{
+    Super::BeginPlay();
+    EquipWeaponById(CurrentWeaponId);
+    SetAmmoType(CurrentAmmoId);
+}
+
+bool UFrontierWeaponComponent::EquipWeaponById(FName WeaponId)
+{
+    FFrontierWeaponDefinition Definition;
+    if (!UFrontierEquipmentCatalog::FindWeapon(WeaponId, Definition)) return false;
+    StopFire();
+    if (UWorld* World = GetWorld()) World->GetTimerManager().ClearTimer(ReloadTimerHandle);
+    bIsReloading = false;
+    CurrentWeaponId = Definition.Id;
+    CurrentCaliber = Definition.Caliber;
+    Damage = Definition.Damage;
+    RoundsPerMinute = Definition.RoundsPerMinute;
+    MagazineCapacity = FMath::Max(1, Definition.MagazineCapacity);
+    ReloadDuration = FMath::Max(0.1f, Definition.ReloadDuration);
+    Range = FMath::Max(1.0f, Definition.Range);
+    ArmorPenetration = Definition.ArmorPenetration;
+    MagazineAmmo = MagazineCapacity;
+    ReserveAmmo = FMath::Max(ReserveAmmo, MagazineCapacity);
+    AttachmentDamageMultiplier = 1.0f;
+    return true;
+}
+
+bool UFrontierWeaponComponent::SetAmmoType(FName AmmoId)
+{
+    for (const FFrontierAmmoDefinition& Ammo : UFrontierEquipmentCatalog::GetAmmo())
+    {
+        if (Ammo.Id == AmmoId && Ammo.Caliber == CurrentCaliber)
+        {
+            CurrentAmmoId = Ammo.Id;
+            ArmorPenetration = Ammo.ArmorPenetration;
+            AmmoDamageMultiplier = Ammo.DamageMultiplier;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool UFrontierWeaponComponent::InstallAttachment(FName AttachmentId)
+{
+    for (const FFrontierAttachmentDefinition& Attachment : UFrontierEquipmentCatalog::GetAttachments())
+    {
+        if (Attachment.Id == AttachmentId && (Attachment.CompatibleWeaponClass == FName(TEXT("Any")) || Attachment.CompatibleWeaponClass == CurrentWeaponId))
+        {
+            AttachmentDamageMultiplier = Attachment.DamageMultiplier;
+            return true;
+        }
+    }
+    return false;
 }
 
 void UFrontierWeaponComponent::StartFire()
@@ -72,7 +129,8 @@ void UFrontierWeaponComponent::FireShot()
         {
             if (UFrontierHealthComponent* Health = HitActor->FindComponentByClass<UFrontierHealthComponent>())
             {
-                Health->ApplyDamage(Damage);
+                const bool bHeadshot = Hit.BoneName.ToString().Contains(TEXT("head"), ESearchCase::IgnoreCase);
+                Health->ApplyBallisticDamage(Damage * AmmoDamageMultiplier * AttachmentDamageMultiplier, ArmorPenetration, bHeadshot);
             }
         }
     }

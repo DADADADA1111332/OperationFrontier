@@ -16,6 +16,7 @@ public:
     AFrontierCharacter();
 
 protected:
+    virtual void BeginPlay() override;
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
     void MoveForward(float Value);
     void MoveRight(float Value);
@@ -27,6 +28,10 @@ protected:
     void HandleCrouchReleased();
     void HandleReload();
     void HandleInteract();
+    UFUNCTION()
+    void HandlePlayerDeath();
+
+    bool bIsDead = false;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
     TObjectPtr<UCameraComponent> FirstPersonCamera;

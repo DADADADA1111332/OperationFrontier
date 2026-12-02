@@ -46,8 +46,10 @@ player_start = unreal.EditorLevelLibrary.spawn_actor_from_class(
     unreal.PlayerStart, unreal.Vector(0, 0, 120), unreal.Rotator(0, 0, 0))
 player_start.set_actor_label("PlayerStart_Main")
 
+spawn_block("Loot_Crate_Visual_A", (450, 150, 50), (1.2, 1.2, 0.5))
 spawn_project_actor("/Script/OperationFrontier.FrontierLootContainer",
                     "Loot_Container_A", (450, 150, 40))
+spawn_block("Loot_Crate_Visual_B", (1100, 900, 50), (1.2, 1.2, 0.5))
 spawn_project_actor("/Script/OperationFrontier.FrontierLootContainer",
                     "Loot_Container_B", (1100, 900, 40))
 spawn_project_actor("/Script/OperationFrontier.FrontierEnemyCharacter",

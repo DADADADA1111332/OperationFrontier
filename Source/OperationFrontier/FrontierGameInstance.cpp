@@ -40,7 +40,7 @@ int32 UFrontierGameInstance::GetItemPrice(FName ItemId) const
     if (Id.StartsWith(TEXT("HELMET_")) || Id.StartsWith(TEXT("VEST_"))) return 1800;
     if (Id.StartsWith(TEXT("OPTIC_")) || Id.StartsWith(TEXT("MUZZLE_")) || Id.StartsWith(TEXT("GRIP_")) || Id.StartsWith(TEXT("STOCK_")) || Id.StartsWith(TEXT("MAG_")) || Id.StartsWith(TEXT("LIGHT_"))) return 900;
     if (Id.StartsWith(TEXT("AMMO_"))) return 180;
-    if (Id == TEXT("MEDKIT")) return 350;
+    if (Id == TEXT("SCRAP_METAL")) return 50;\n    if (Id == TEXT("POLYMER")) return 45;\n    if (Id == TEXT("ELECTRONICS")) return 90;\n    if (Id == TEXT("CHEMICALS")) return 35;\n    if (Id == TEXT("MEDKIT")) return 350;
     if (Id == TEXT("ARMOR_REPAIR_KIT") || Id == TEXT("HELMET_REPAIR_KIT")) return 300;
     return 0;
 }

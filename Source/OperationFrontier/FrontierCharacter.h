@@ -45,6 +45,7 @@ protected:
     void HandleCrouchPressed();
     void HandleCrouchReleased();
     void HandleReload();
+    void HandleUseMedkit();
     void HandleInteract();
     UFUNCTION()
     void HandlePlayerDeath();

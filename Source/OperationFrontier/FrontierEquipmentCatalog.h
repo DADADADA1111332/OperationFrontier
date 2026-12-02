@@ -85,13 +85,13 @@ public:
     UFUNCTION(BlueprintPure, Category="Frontier|Catalog")
     static TArray<FFrontierWeaponDefinition> GetWeapons();
 
-    UFUNCTION(BlueprintPure, Category="Frontier|Catalog")
+    UFUNCTION(BlueprintCallable, Category="Frontier|Catalog")
     static bool FindWeapon(FName Id, FFrontierWeaponDefinition& OutDefinition);
 
     UFUNCTION(BlueprintPure, Category="Frontier|Catalog")
     static TArray<FFrontierArmorDefinition> GetArmor();
 
-    UFUNCTION(BlueprintPure, Category="Frontier|Catalog")
+    UFUNCTION(BlueprintCallable, Category="Frontier|Catalog")
     static bool FindArmor(FName Id, FFrontierArmorDefinition& OutDefinition);
 
     UFUNCTION(BlueprintPure, Category="Frontier|Catalog")

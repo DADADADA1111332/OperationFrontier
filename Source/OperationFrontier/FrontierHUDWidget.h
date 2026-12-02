@@ -18,7 +18,8 @@ protected:
 private:
     UPROPERTY()
     TObjectPtr<UTextBlock> StatusText;
-
     UPROPERTY()
     TObjectPtr<UTextBlock> AmmoText;
+    UPROPERTY()
+    TObjectPtr<UTextBlock> InventoryText;
 };

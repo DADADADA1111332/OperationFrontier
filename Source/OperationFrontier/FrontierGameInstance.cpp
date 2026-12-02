@@ -1,4 +1,5 @@
 #include "FrontierGameInstance.h"
+#include "FrontierGameUserSettings.h"
 
 #include "FrontierSaveGame.h"
 #include "Kismet/GameplayStatics.h"
@@ -9,6 +10,10 @@ void UFrontierGameInstance::Init()
 {
     Super::Init();
     LoadProfile();
+    if (UFrontierGameUserSettings* Settings = UFrontierGameUserSettings::GetFrontierSettings())
+    {
+        Settings->SetLanguageCulture(Settings->LanguageCulture);
+    }
 }
 
 void UFrontierGameInstance::LoadProfile()

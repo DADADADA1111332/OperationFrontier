@@ -3,6 +3,9 @@
 #include "FrontierHealthComponent.h"
 #include "FrontierWeaponComponent.h"
 #include "FrontierInventoryComponent.h"
+#include "FrontierLootContainer.h"
+#include "FrontierGameMode.h"
+#include "Engine/World.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
@@ -33,6 +36,10 @@ void UFrontierHUDWidget::NativeConstruct()
     InventoryText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("InventoryText"));
     InventoryText->SetColorAndOpacity(FSlateColor(FLinearColor::White));
     Root->AddChildToVerticalBox(InventoryText)->SetPadding(FMargin(18.0f, 2.0f, 0.0f, 0.0f));
+
+    ContextText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("ContextText"));
+    ContextText->SetColorAndOpacity(FSlateColor(FLinearColor(0.8f, 0.9f, 1.0f, 1.0f)));
+    Root->AddChildToVerticalBox(ContextText)->SetPadding(FMargin(18.0f, 10.0f, 0.0f, 0.0f));
 }
 
 void UFrontierHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -56,7 +63,7 @@ void UFrontierHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
         AmmoText->SetText(FText::FromString(FString::Printf(TEXT("AMMO %d / %d"), Player->GetWeaponComponent()->GetMagazineAmmo(), Player->GetWeaponComponent()->GetReserveAmmo())));
     }
 
-    if (InventoryText && Player->GetInventoryComponent())
+    if (AFrontierGameMode* GameMode = GetWorld()->GetAuthGameMode<AFrontierGameMode>())\n    {\n        if (GameMode->HasExtractionCompleted() && StatusText)\n        {\n            StatusText->SetText(FText::FromString(TEXT("EXTRACTION COMPLETE - RAID SUCCESS")));\n        }\n    }\n\n    if (ContextText && Player->GetFirstPersonCameraComponent())\n    {\n        const FVector Start = Player->GetFirstPersonCameraComponent()->GetComponentLocation();\n        const FVector End = Start + Player->GetFirstPersonCameraComponent()->GetForwardVector() * 250.0f;\n        FHitResult Hit;\n        FCollisionQueryParams Params(SCENE_QUERY_STAT(FrontierHUDContext), false, Player);\n        const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);\n        ContextText->SetText(bHit && Cast<AFrontierLootContainer>(Hit.GetActor())\n            ? FText::FromString(TEXT("[E] SEARCH CONTAINER"))\n            : FText::GetEmpty());\n    }\n\n    if (InventoryText && Player->GetInventoryComponent())
     {
         const TArray<FFrontierInventoryEntry> Items = Player->GetInventoryComponent()->GetItems();
         FString Summary = FString::Printf(TEXT("BAG %d / %d"), Player->GetInventoryComponent()->GetUsedSlots(), Player->GetInventoryComponent()->GetCapacity());

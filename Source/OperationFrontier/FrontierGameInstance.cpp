@@ -27,7 +27,8 @@ void UFrontierGameInstance::LoadProfile()
     if (Save)
     {
         StashItems = Save->StashItems;
-        SuccessfulExtractions = FMath::Max(0, Save->SuccessfulExtractions);\n        Credits = FMath::Max(0, Save->Credits);
+        SuccessfulExtractions = FMath::Max(0, Save->SuccessfulExtractions);
+        Credits = FMath::Max(0, Save->Credits);
     }
 }
 
@@ -40,7 +41,11 @@ int32 UFrontierGameInstance::GetItemPrice(FName ItemId) const
     if (Id.StartsWith(TEXT("HELMET_")) || Id.StartsWith(TEXT("VEST_"))) return 1800;
     if (Id.StartsWith(TEXT("OPTIC_")) || Id.StartsWith(TEXT("MUZZLE_")) || Id.StartsWith(TEXT("GRIP_")) || Id.StartsWith(TEXT("STOCK_")) || Id.StartsWith(TEXT("MAG_")) || Id.StartsWith(TEXT("LIGHT_"))) return 900;
     if (Id.StartsWith(TEXT("AMMO_"))) return 180;
-    if (Id == TEXT("SCRAP_METAL")) return 50;\n    if (Id == TEXT("POLYMER")) return 45;\n    if (Id == TEXT("ELECTRONICS")) return 90;\n    if (Id == TEXT("CHEMICALS")) return 35;\n    if (Id == TEXT("MEDKIT")) return 350;
+    if (Id == TEXT("SCRAP_METAL")) return 50;
+    if (Id == TEXT("POLYMER")) return 45;
+    if (Id == TEXT("ELECTRONICS")) return 90;
+    if (Id == TEXT("CHEMICALS")) return 35;
+    if (Id == TEXT("MEDKIT")) return 350;
     if (Id == TEXT("ARMOR_REPAIR_KIT") || Id == TEXT("HELMET_REPAIR_KIT")) return 300;
     return 0;
 }
@@ -85,7 +90,8 @@ bool UFrontierGameInstance::CraftItem(FName ItemId, int32 Quantity)
     else if (Id == TEXT("MEDKIT")) { Cost(TEXT("CHEMICALS"), 4); Cost(TEXT("POLYMER"), 2); }
     else if (Id == TEXT("ARMOR_REPAIR_KIT") || Id == TEXT("HELMET_REPAIR_KIT")) { Cost(TEXT("SCRAP_METAL"), 3); Cost(TEXT("POLYMER"), 3); }
     else return false;
-    auto CountStash = [this](FName SearchId) { int32 Total = 0; for (const FFrontierInventoryEntry& Entry : StashItems) if (Entry.ItemId == SearchId) Total += Entry.Quantity; return Total; };\n    for (const FFrontierInventoryEntry& E : Costs) if (CountStash(E.ItemId) < E.Quantity * Quantity) return false;
+    auto CountStash = [this](FName SearchId) { int32 Total = 0; for (const FFrontierInventoryEntry& Entry : StashItems) if (Entry.ItemId == SearchId) Total += Entry.Quantity; return Total; };
+    for (const FFrontierInventoryEntry& E : Costs) if (CountStash(E.ItemId) < E.Quantity * Quantity) return false;
     const TArray<FFrontierInventoryEntry> Previous = StashItems;
     for (const FFrontierInventoryEntry& E : Costs) { int32 Left = E.Quantity * Quantity; for (int32 i=StashItems.Num()-1;i>=0 && Left>0;--i) if (StashItems[i].ItemId==E.ItemId) { int32 N=FMath::Min(Left,StashItems[i].Quantity); StashItems[i].Quantity-=N; Left-=N; if(StashItems[i].Quantity<=0) StashItems.RemoveAt(i); } }
     FFrontierInventoryEntry Output; Output.ItemId=ItemId; Output.Quantity=Quantity; Output.MaxStack=30;
@@ -93,7 +99,8 @@ bool UFrontierGameInstance::CraftItem(FName ItemId, int32 Quantity)
     while(Left>0){FFrontierInventoryEntry E=Output;E.Quantity=FMath::Min(Left,E.MaxStack);Left-=E.Quantity;StashItems.Add(E);}
     if (SaveProfile()) return true; StashItems=Previous; return false;
 }
-\nvoid UFrontierGameInstance::DepositItems(const TArray<FFrontierInventoryEntry>& Items)
+
+void UFrontierGameInstance::DepositItems(const TArray<FFrontierInventoryEntry>& Items)
 {
     for (const FFrontierInventoryEntry& Incoming : Items)
     {
@@ -144,7 +151,8 @@ bool UFrontierGameInstance::SaveProfile()
     }
 
     Save->StashItems = StashItems;
-    Save->SuccessfulExtractions = SuccessfulExtractions;\n    Save->Credits = Credits;
+    Save->SuccessfulExtractions = SuccessfulExtractions;
+    Save->Credits = Credits;
     return UGameplayStatics::SaveGameToSlot(Save, SaveSlotName, 0);
 }
 

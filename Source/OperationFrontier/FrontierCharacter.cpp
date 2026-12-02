@@ -50,6 +50,9 @@ void AFrontierCharacter::BeginPlay()
         InventoryComponent->AddItem(FName(TEXT("MEDKIT")), 2, 3);
         InventoryComponent->AddItem(FName(TEXT("ARMOR_REPAIR_KIT")), 1, 2);
         InventoryComponent->AddItem(FName(TEXT("HELMET_REPAIR_KIT")), 1, 2);
+        InventoryComponent->AddItem(FName(TEXT("BANDAGE")), 2, 5);
+        InventoryComponent->AddItem(FName(TEXT("SPLINT")), 1, 3);
+        InventoryComponent->AddItem(FName(TEXT("SURGERY_KIT")), 1, 2);
     }
 }
 
@@ -79,6 +82,9 @@ void AFrontierCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
     PlayerInputComponent->BindAction(TEXT("UseMedkit"), IE_Pressed, this, &AFrontierCharacter::HandleUseMedkit);
     PlayerInputComponent->BindAction(TEXT("RepairVest"), IE_Pressed, this, &AFrontierCharacter::HandleRepairVest);
     PlayerInputComponent->BindAction(TEXT("RepairHelmet"), IE_Pressed, this, &AFrontierCharacter::HandleRepairHelmet);
+    PlayerInputComponent->BindAction(TEXT("UseBandage"), IE_Pressed, this, &AFrontierCharacter::HandleBandage);
+    PlayerInputComponent->BindAction(TEXT("UseSplint"), IE_Pressed, this, &AFrontierCharacter::HandleSplint);
+    PlayerInputComponent->BindAction(TEXT("UseSurgeryKit"), IE_Pressed, this, &AFrontierCharacter::HandleSurgeryKit);
     PlayerInputComponent->BindAction(TEXT("Interact"), IE_Pressed, this, &AFrontierCharacter::HandleInteract);
 }
 
@@ -141,7 +147,7 @@ void AFrontierCharacter::UpdateMovementState(float DeltaSeconds)
 {
     if (bIsDead) return;
     const bool bMoving = GetVelocity().SizeSquared2D() > 25.0f;
-    if (bIsSprinting && bMoving)
+    const float InjurySpeedScale = HealthComponent ? (1.0f - HealthComponent->GetMovementPenalty()) : 1.0f;\n    if (bIsSprinting && bMoving)
     {
         Stamina = FMath::Max(0.0f, Stamina - SprintStaminaDrainPerSecond * DeltaSeconds);
         LastSprintTime = GetWorld()->GetTimeSeconds();
@@ -152,7 +158,7 @@ void AFrontierCharacter::UpdateMovementState(float DeltaSeconds)
         Stamina = FMath::Min(MaximumStamina, Stamina + StaminaRegenerationPerSecond * DeltaSeconds);
     }
 
-    if (bIsSprinting && Stamina <= 1.0f) StopSprint();
+    if (bIsSprinting && Stamina <= 1.0f) StopSprint();\n    GetCharacterMovement()->MaxWalkSpeed = (bIsSprinting ? SprintSpeed : (bIsCrouching ? CrouchSpeed : WalkSpeed)) * InjurySpeedScale;
 }
 
 void AFrontierCharacter::HandleReload()
@@ -184,6 +190,22 @@ void AFrontierCharacter::HandleRepairHelmet()
     const FName Kit(TEXT("HELMET_REPAIR_KIT"));
     if (InventoryComponent->GetItemCount(Kit) <= 0) return;
     if (EquipmentComponent->RepairArmor(true, 65.0f) > 0.0f) InventoryComponent->RemoveItem(Kit, 1);
+}
+
+void AFrontierCharacter::HandleBandage()
+{
+    const FName Id(TEXT("BANDAGE"));
+    if (!bIsDead && HealthComponent && InventoryComponent && InventoryComponent->GetItemCount(Id) > 0 && HealthComponent->TreatWithBandage()) InventoryComponent->RemoveItem(Id, 1);
+}
+void AFrontierCharacter::HandleSplint()
+{
+    const FName Id(TEXT("SPLINT"));
+    if (!bIsDead && HealthComponent && InventoryComponent && InventoryComponent->GetItemCount(Id) > 0 && HealthComponent->TreatWithSplint()) InventoryComponent->RemoveItem(Id, 1);
+}
+void AFrontierCharacter::HandleSurgeryKit()
+{
+    const FName Id(TEXT("SURGERY_KIT"));
+    if (!bIsDead && HealthComponent && InventoryComponent && InventoryComponent->GetItemCount(Id) > 0 && HealthComponent->TreatWithSurgeryKit()) InventoryComponent->RemoveItem(Id, 1);
 }
 
 void AFrontierCharacter::HandleInteract()

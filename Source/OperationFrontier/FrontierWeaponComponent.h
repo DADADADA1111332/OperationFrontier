@@ -41,6 +41,12 @@ public:
     int32 GetMagazineAmmo() const { return MagazineAmmo; }
 
     UFUNCTION(BlueprintPure, Category="Weapon")
+    int32 GetAmmoPenetration() const { return ArmorPenetration; }
+
+    UFUNCTION(BlueprintPure, Category="Weapon")
+    int32 GetAmmoTier() const { return AmmoTier; }
+
+    UFUNCTION(BlueprintPure, Category="Weapon")
     int32 GetReserveAmmo() const { return ReserveAmmo; }
 
 protected:
@@ -78,6 +84,7 @@ private:
     FName CurrentAmmoId = FName(TEXT("AMMO_556_BALL"));
     FName CurrentCaliber = FName(TEXT("5.56x45"));
     int32 ArmorPenetration = 2;
+    int32 AmmoTier = 2;
     float AmmoDamageMultiplier = 1.0f;
     float AttachmentDamageMultiplier = 1.0f;
 };

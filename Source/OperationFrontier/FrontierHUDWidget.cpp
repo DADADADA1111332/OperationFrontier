@@ -2,6 +2,7 @@
 #include "Camera/CameraComponent.h"
 #include "FrontierCharacter.h"
 #include "FrontierHealthComponent.h"
+#include "FrontierEquipmentComponent.h"
 #include "FrontierWeaponComponent.h"
 #include "FrontierInventoryComponent.h"
 #include "FrontierLootContainer.h"
@@ -31,6 +32,10 @@ void UFrontierHUDWidget::NativeConstruct()
     StaminaText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("StaminaText"));
     StaminaText->SetColorAndOpacity(FSlateColor(FLinearColor(0.35f, 0.9f, 0.55f, 1.0f)));
     Root->AddChildToVerticalBox(StaminaText)->SetPadding(FMargin(18.0f, 2.0f, 0.0f, 2.0f));
+
+    ArmorText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("ArmorText"));
+    ArmorText->SetColorAndOpacity(FSlateColor(FLinearColor(0.45f, 0.75f, 1.0f, 1.0f)));
+    Root->AddChildToVerticalBox(ArmorText)->SetPadding(FMargin(18.0f, 2.0f, 0.0f, 2.0f));
 
     AmmoText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("AmmoText"));
     AmmoText->SetText(FText::FromString(TEXT("AMMO 30 / 120")));
@@ -68,6 +73,15 @@ void UFrontierHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
         StaminaText->SetText(FText::FromString(FString::Printf(
             TEXT("STAMINA %3.0f / %3.0f%s"), Stamina, MaxStamina,
             Player->IsSprinting() ? TEXT("  |  SPRINTING") : TEXT(""))));
+    }
+
+    if (ArmorText && Player->GetEquipmentComponent())
+    {
+        const FFrontierArmorState Helmet = Player->GetEquipmentComponent()->GetHelmet();
+        const FFrontierArmorState Vest = Player->GetEquipmentComponent()->GetVest();
+        const FString HelmetStatus = Helmet.ItemId.IsNone() ? TEXT("NONE") : FString::Printf(TEXT("%.0f / %.0f"), Helmet.CurrentDurability, Helmet.MaximumDurability);
+        const FString VestStatus = Vest.ItemId.IsNone() ? TEXT("NONE") : FString::Printf(TEXT("%.0f / %.0f"), Vest.CurrentDurability, Vest.MaximumDurability);
+        ArmorText->SetText(FText::FromString(FString::Printf(TEXT("ARMOR  |  HELMET %s  |  VEST %s"), *HelmetStatus, *VestStatus)));
     }
 
     if (AmmoText && Player->GetWeaponComponent())

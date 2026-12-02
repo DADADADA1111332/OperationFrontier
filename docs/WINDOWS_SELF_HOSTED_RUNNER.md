@@ -1,29 +1,20 @@
-# Windows 11 self-hosted build runner (UE 5.5)
+# Windows 11 self-hosted build runner (UE 5.8)
 
-This is the zero-subscription build path for OperationFrontier. GitHub Actions schedules the job; your Windows PC performs the Unreal Engine build locally. Your PC must be powered on and the runner process/service must be online when you start a package workflow.
+This is the zero-subscription build path for OperationFrontier. GitHub Actions schedules the job; your Windows PC performs the Unreal Engine build locally. Your PC must be powered on and the runner service online when you start a package workflow.
 
-## 1. Install Unreal Engine 5.5
+## 1. Install Unreal Engine 5.8
 
-1. Install the Epic Games Launcher from https://www.unrealengine.com/download and sign in with an Epic account.
-2. Open **Unreal Engine > Library**.
-3. Add an engine version, open the version selector, and choose **5.5** (install the latest available 5.5 patch).
-4. Install to the default path: `C:\Program Files\Epic Games\UE_5.5`.
-5. Keep the Windows platform components enabled. The package workflow expects Win64 support.
-
-Epic's Launcher supports installing older engine versions from the Library version selector: https://dev.epicgames.com/documentation/en-us/unreal-engine/install-unreal-engine
+Install Unreal Engine 5.8 through Epic Games Launcher. This repository's package workflow currently expects the engine root at `E:\Epic Games\UE_5.8`. The root must contain `Engine\Build\BatchFiles\RunUAT.bat`.
 
 ## 2. Install the C++ toolchain
 
-Install **Visual Studio 2022 Community** (free for individual developers) from https://visualstudio.microsoft.com/vs/community/.
-
-In Visual Studio Installer, select:
+Install Visual Studio 2022 Community and select:
 - **Game development with C++**
 - **Desktop development with C++**
-- MSVC v143 x64/x86 build tools
-- Windows 11 SDK 10.0.22621.0 or newer
-- .NET 8.0 (if offered as an individual component)
+- MSVC x64/x86 build tools
+- A Windows 11 SDK
 
-UE 5.5 release notes specify Visual Studio 2022 17.10 or newer and Windows SDK 10.0.22621.0 or newer for Windows development. Restart Windows after installation if the installer requests it.
+The exact compiler and SDK requirements should match the installed UE 5.8 release notes and the components offered by Visual Studio Installer.
 
 ## 3. Register this PC as a GitHub Actions runner
 
@@ -31,20 +22,20 @@ UE 5.5 release notes specify Visual Studio 2022 17.10 or newer and Windows SDK 1
 2. Go to **Settings > Actions > Runners > New self-hosted runner**.
 3. Select **Windows** and **x64**.
 4. Follow the commands shown on that GitHub page in an elevated PowerShell window. Use the temporary token directly on your PC; do not paste it into chat or commit it to the repository.
-5. During configuration, add the custom label `unreal-engine-5-5`. If you did not add it during setup, add it to the runner from the repository's Runners settings page.
+5. During configuration, add the custom label `unreal-engine-5-8`. The existing `unreal-engine-5-5` label may remain; it is not used by the updated workflow.
 6. Install the runner as a Windows service if offered, then verify its status is **Idle/Online**.
 
-The repository workflow targets these labels: `self-hosted`, `Windows`, `X64`, and `unreal-engine-5-5`.
+The updated package workflow targets these labels: `self-hosted`, `Windows`, `X64`, and `unreal-engine-5-8`.
 
 ## 4. Build the game
 
 1. Keep the PC on and confirm the runner is online.
 2. Open the repository's **Actions** tab.
-3. Select **Package Windows (UE 5.5)**.
+3. Select **Package Windows (UE 5.8)**.
 4. Choose **Run workflow** on branch `main`.
 5. When the run finishes, open the run summary and download the `OperationFrontier-Windows` artifact.
 
-The workflow uses `C:\Program Files\Epic Games\UE_5.5` by default. If UE is installed elsewhere, set the runner machine environment variable `UE_5_5_ROOT` to the engine root directory (the directory containing `Engine\Build\BatchFiles\RunUAT.bat`), then restart the runner service.
+The workflow uses `E:\Epic Games\UE_5.8` by default. If UE is installed elsewhere, set the runner machine environment variable `UE_5_8_ROOT` to the engine root directory (the directory containing `Engine\Build\BatchFiles\RunUAT.bat`), then restart the runner service.
 
 ## Security and cost notes
 

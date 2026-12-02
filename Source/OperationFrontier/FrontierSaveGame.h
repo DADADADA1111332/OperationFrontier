@@ -18,5 +18,5 @@ public:
     TArray<FFrontierInventoryEntry> StashItems;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Save")
-    int32 SuccessfulExtractions = 0;
+    int32 SuccessfulExtractions = 0;\n\n    UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category="Save")\n    int32 Credits = 5000;
 };

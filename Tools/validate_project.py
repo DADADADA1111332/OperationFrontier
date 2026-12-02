@@ -14,7 +14,7 @@ def require(condition, message):
 project_path = ROOT / "OperationFrontier.uproject"
 try:
     project = json.loads(project_path.read_text(encoding="utf-8"))
-    require(project.get("EngineAssociation") == "5.8", "Project must target Unreal Engine 5.8")
+    require(project.get("EngineAssociation") == "5.5", "Project must target Unreal Engine 5.5")
     modules = project.get("Modules", [])
     require(any(m.get("Name") == "OperationFrontier" and m.get("Type") == "Runtime" for m in modules),
             "Runtime module OperationFrontier is missing")

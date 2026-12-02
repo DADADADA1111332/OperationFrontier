@@ -60,7 +60,7 @@ if sky_light_actor:
     if sky_light:
         sky_light.set_mobility(unreal.ComponentMobility.MOVABLE)
         sky_light.set_intensity(1.0)
-        sky_light.set_source_type(unreal.SkyLightSourceType.SLS_CAPTURED_SCENE)
+        sky_light.set_editor_property("source_type", unreal.SkyLightSourceType.SLS_CAPTURED_SCENE)
         sky_light.recapture_sky()
 
 spawn_environment_actor(

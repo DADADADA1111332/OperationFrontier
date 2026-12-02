@@ -78,6 +78,15 @@ jobs:
           & $env:UE_BUILD OperationFrontierEditor Win64 Development "-Project=$uproject" -WaitMutex -NoHotReloadFromIDE
           if ($LASTEXITCODE -ne 0) { throw "Editor target compilation failed with exit code $LASTEXITCODE" }
 
+      - name: Compile project game target
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
+        run: |
+          $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
+          & $env:UE_BUILD OperationFrontier Win64 Development "-Project=$uproject" -WaitMutex -NoHotReloadFromIDE
+          if ($LASTEXITCODE -ne 0) { throw "Game target compilation failed with exit code $LASTEXITCODE" }
+          $receipt = Join-Path $env:GITHUB_WORKSPACE "Binaries/Win64/OperationFrontier.target"
+          if (-not (Test-Path $receipt)) { throw "Game target compiled without producing the required receipt: $receipt" }
+
       - name: Generate and save greybox map
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
         run: |

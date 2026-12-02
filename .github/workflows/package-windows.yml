@@ -26,7 +26,8 @@ jobs:
           $uat = Join-Path $engine "Engine/Build/BatchFiles/RunUAT.bat"
           $build = Join-Path $engine "Engine/Build/BatchFiles/Build.bat"
           $editorCmd = Join-Path $engine "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
-          foreach ($file in @($uat, $build, $editorCmd)) {
+          $python = Join-Path $engine "Engine/Binaries/ThirdParty/Python3/Win64/python.exe"
+          foreach ($file in @($uat, $build, $editorCmd, $python)) {
             if (-not (Test-Path $file)) { throw "Required UE 5.8 file missing: $file" }
           }
           $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
@@ -35,17 +36,13 @@ jobs:
           "UE_UAT=$uat" | Out-File -FilePath $env:GITHUB_ENV -Append
           "UE_BUILD=$build" | Out-File -FilePath $env:GITHUB_ENV -Append
           "UE_EDITOR_CMD=$editorCmd" | Out-File -FilePath $env:GITHUB_ENV -Append
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+          "UE_PYTHON=$python" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Validate project source
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         run: |
           if (Test-Path "Tools/validate_project.py") {
-            python Tools/validate_project.py
+            & $env:UE_PYTHON Tools/validate_project.py
             if ($LASTEXITCODE -ne 0) { throw "Project source validation failed." }
           } else {
             throw "Required source validation script is missing."

@@ -47,6 +47,9 @@ int32 UFrontierGameInstance::GetItemPrice(FName ItemId) const
     if (Id == TEXT("CHEMICALS")) return 35;
     if (Id == TEXT("MEDKIT")) return 350;
     if (Id == TEXT("ARMOR_REPAIR_KIT") || Id == TEXT("HELMET_REPAIR_KIT")) return 300;
+    if (Id == TEXT("BANDAGE")) return 90;
+    if (Id == TEXT("SPLINT")) return 140;
+    if (Id == TEXT("SURGERY_KIT")) return 650;
     return 0;
 }
 
@@ -149,6 +152,18 @@ bool UFrontierGameInstance::CraftItem(FName ItemId, int32 Quantity)
     else if (Id == TEXT("ARMOR_REPAIR_KIT") || Id == TEXT("HELMET_REPAIR_KIT"))
     {
         Cost(TEXT("SCRAP_METAL"), 3); Cost(TEXT("POLYMER"), 3);
+    }
+    else if (Id == TEXT("BANDAGE"))
+    {
+        Cost(TEXT("CHEMICALS"), 2); Cost(TEXT("POLYMER"), 1);
+    }
+    else if (Id == TEXT("SPLINT"))
+    {
+        Cost(TEXT("SCRAP_METAL"), 2); Cost(TEXT("POLYMER"), 2);
+    }
+    else if (Id == TEXT("SURGERY_KIT"))
+    {
+        Cost(TEXT("CHEMICALS"), 6); Cost(TEXT("POLYMER"), 4); Cost(TEXT("ELECTRONICS"), 1);
     }
     else return false;
 

@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Locate and verify Unreal Engine 5.8
-        shell: powershell
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         run: |
           $engine = $env:UE_5_8_ROOT
           $uat = Join-Path $engine "Engine/Build/BatchFiles/RunUAT.bat"
@@ -37,7 +37,7 @@ jobs:
           "UE_EDITOR_CMD=$editorCmd" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Validate project source
-        shell: powershell
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         run: |
           if (Test-Path "Tools/validate_project.py") {
             python Tools/validate_project.py
@@ -47,14 +47,14 @@ jobs:
           }
 
       - name: Compile editor target
-        shell: powershell
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         run: |
           $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
           & $env:UE_BUILD OperationFrontierEditor Win64 Development "-Project=$uproject" -WaitMutex -NoHotReloadFromIDE
           if ($LASTEXITCODE -ne 0) { throw "Editor compilation failed: $LASTEXITCODE" }
 
       - name: Compile game target
-        shell: powershell
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         run: |
           $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
           & $env:UE_BUILD OperationFrontier Win64 Development "-Project=$uproject" -WaitMutex -NoHotReloadFromIDE
@@ -62,7 +62,7 @@ jobs:
           if (-not (Test-Path "Binaries/Win64/OperationFrontier.target")) { throw "Game target receipt missing." }
 
       - name: Generate and verify playable greybox map
-        shell: powershell
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         run: |
           $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
           $script = Join-Path $env:GITHUB_WORKSPACE "Content/Python/generate_frontier_greybox.py"
@@ -73,7 +73,7 @@ jobs:
           if (-not (Test-Path $mapFile)) { throw "Playable test map was not generated." }
 
       - name: Cook, stage and package test build
-        shell: powershell
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         run: |
           $output = Join-Path $env:GITHUB_WORKSPACE "artifacts/Windows"
           New-Item -ItemType Directory -Force -Path $output | Out-Null
@@ -81,7 +81,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Cook/package failed: $LASTEXITCODE" }
 
       - name: Smoke test packaged game startup
-        shell: powershell
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         run: |
           $exe = Get-ChildItem "artifacts/Windows" -Filter "OperationFrontier.exe" -Recurse | Select-Object -First 1
           if (-not $exe) { throw "Packaged game executable not found; refusing to publish artifact." }

@@ -5,11 +5,9 @@ on:
 
 jobs:
   package:
-    # The self-hosted Windows runner performs the build locally.
-    # Generic labels avoid requiring a custom label rename; set UE_5_8_ROOT on the runner.
     runs-on: [self-hosted, Windows, X64]
     env:
-      UE_5_8_ROOT: 'E:\Epic Games\UE_5.8'
+      UE_5_8_ROOT: 'E:\\Epic Games\\UE_5.8'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -19,24 +17,61 @@ jobs:
         run: |
           $engine = $env:UE_5_8_ROOT
           if (-not $engine) {
-            throw "Set UE_5_8_ROOT on the runner to the exact Unreal Engine 5.8 installation directory."
+            throw "Set UE_5_8_ROOT to the exact Unreal Engine 5.8 installation directory."
           }
           $uat = Join-Path $engine "Engine/Build/BatchFiles/RunUAT.bat"
-          if (-not (Test-Path $uat)) {
-            throw "Unreal Engine 5.8 RunUAT.bat not found at $uat. Check UE_5_8_ROOT."
+          $build = Join-Path $engine "Engine/Build/BatchFiles/Build.bat"
+          $editorCmd = Join-Path $engine "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
+          $redist = Join-Path $engine "Engine/Extras/Redist/en-us/vc_redist.x64.exe"
+          foreach ($file in @($uat, $build, $editorCmd, $redist)) {
+            if (-not (Test-Path $file)) { throw "Required Unreal Engine file not found: $file" }
           }
           $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
           $association = (Get-Content $uproject -Raw | ConvertFrom-Json).EngineAssociation
           if ($association -ne "5.8") { throw "Project EngineAssociation is $association, expected 5.8." }
           "UE_ENGINE_ROOT=$engine" | Out-File -FilePath $env:GITHUB_ENV -Append
           "UE_UAT=$uat" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "UE_BUILD=$build" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "UE_EDITOR_CMD=$editorCmd" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "UE_VC_REDIST=$redist" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Update required Visual C++ runtime
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
+        run: |
+          $process = Start-Process -FilePath $env:UE_VC_REDIST -ArgumentList "/install", "/quiet", "/norestart" -Wait -PassThru
+          if ($process.ExitCode -notin @(0, 3010, 1638)) {
+            throw "Visual C++ Redistributable installer failed with exit code $($process.ExitCode). The runner service may need administrator rights."
+          }
+          Write-Host "Visual C++ Redistributable installer exit code: $($process.ExitCode)"
+
+      - name: Compile project editor target
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
+        run: |
+          $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
+          & $env:UE_BUILD OperationFrontierEditor Win64 Development "-Project=$uproject" -WaitMutex -NoHotReloadFromIDE
+          if ($LASTEXITCODE -ne 0) { throw "Editor target compilation failed with exit code $LASTEXITCODE" }
+
+      - name: Generate and save greybox map
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
+        run: |
+          $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
+          $script = Join-Path $env:GITHUB_WORKSPACE "Content/Python/generate_frontier_greybox.py"
+          & $env:UE_EDITOR_CMD $uproject -run=pythonscript "-script=$script" -unattended -nop4 -nosplash -NullRHI
+          if ($LASTEXITCODE -ne 0) { throw "Greybox map generation failed with exit code $LASTEXITCODE" }
+          $mapFile = Join-Path $env:GITHUB_WORKSPACE "Content/Maps/L_FrontierGreybox.umap"
+          if (-not (Test-Path $mapFile)) {
+            $mapFile = Join-Path $env:GITHUB_WORKSPACE "Content/Maps/L_FrontierGreybox.umap"
+          }
+          if (-not (Test-Path $mapFile)) {
+            throw "Greybox map was not generated at Content/Maps/L_FrontierGreybox.umap."
+          }
 
       - name: Build and package
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
         run: |
           $output = Join-Path $env:GITHUB_WORKSPACE "artifacts/Windows"
           New-Item -ItemType Directory -Force -Path $output | Out-Null
-          & $env:UE_UAT BuildCookRun -project="$env:GITHUB_WORKSPACE/OperationFrontier.uproject" -noP4 -platform=Win64 -clientconfig=Development -build -cook -stage -pak -archive -archivedirectory="$output"
+          & $env:UE_UAT BuildCookRun -project="$env:GITHUB_WORKSPACE/OperationFrontier.uproject" -noP4 -platform=Win64 -clientconfig=Development -cook -stage -pak -archive -archivedirectory="$output"
           if ($LASTEXITCODE -ne 0) { throw "Unreal packaging failed with exit code $LASTEXITCODE" }
 
       - name: Upload packaged build

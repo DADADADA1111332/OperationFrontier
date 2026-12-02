@@ -37,6 +37,7 @@ public:
     UFUNCTION(BlueprintPure, Category="Medical") float GetInjurySeverity(EFrontierBodyPart Part) const;
     UFUNCTION(BlueprintPure, Category="Medical") bool HasBleeding() const { return bAnyBleeding; }
     UFUNCTION(BlueprintPure, Category="Medical") float GetMovementPenalty() const;
+    UFUNCTION(BlueprintPure, Category="Medical") float GetAimPenalty() const;
 
     UFUNCTION(BlueprintCallable, Category="Health")
     float Heal(float HealAmount);

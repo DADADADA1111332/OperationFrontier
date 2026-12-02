@@ -45,6 +45,10 @@ void AFrontierCharacter::BeginPlay()
         EquipmentComponent->EquipArmor(FName(TEXT("VEST_TACTICAL")));
         EquipmentComponent->EquipGear(EFrontierGearSlot::Backpack, FName(TEXT("BAG_SCOUT")));
     }
+    if (InventoryComponent)
+    {
+        InventoryComponent->AddItem(FName(TEXT("MEDKIT")), 2, 3);
+    }
 }
 
 void AFrontierCharacter::Tick(float DeltaSeconds)

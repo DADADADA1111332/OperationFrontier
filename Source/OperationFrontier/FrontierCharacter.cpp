@@ -3,6 +3,7 @@
 #include "FrontierInventoryComponent.h"
 #include "FrontierWeaponComponent.h"
 #include "FrontierEquipmentComponent.h"
+#include "FrontierGameUserSettings.h"
 #include "FrontierLootContainer.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -82,8 +83,19 @@ void AFrontierCharacter::MoveRight(float Value)
     if (Controller && !FMath::IsNearlyZero(Value))
         AddMovementInput(FRotationMatrix(Controller->GetControlRotation()).GetUnitAxis(EAxis::Y), Value);
 }
-void AFrontierCharacter::Turn(float Value) { AddControllerYawInput(Value); }
-void AFrontierCharacter::LookUp(float Value) { AddControllerPitchInput(Value); }
+void AFrontierCharacter::Turn(float Value)
+{
+    const UFrontierGameUserSettings* Settings = UFrontierGameUserSettings::GetFrontierSettings();
+    const float Sensitivity = Settings ? Settings->MouseSensitivity : 1.0f;
+    AddControllerYawInput(Value * Sensitivity);
+}
+void AFrontierCharacter::LookUp(float Value)
+{
+    const UFrontierGameUserSettings* Settings = UFrontierGameUserSettings::GetFrontierSettings();
+    const float Sensitivity = Settings ? Settings->MouseSensitivity : 1.0f;
+    const float Invert = (Settings && Settings->bInvertMouseY) ? -1.0f : 1.0f;
+    AddControllerPitchInput(Value * Sensitivity * Invert);
+}
 
 void AFrontierCharacter::StartSprint()
 {

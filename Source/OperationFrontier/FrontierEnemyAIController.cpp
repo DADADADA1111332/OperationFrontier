@@ -62,11 +62,17 @@ void AFrontierEnemyAIController::UpdateBehavior()
         else
         {
             StopMovement();
-            TryAttackTarget();
+            if (!GetWorld()->GetTimerManager().IsTimerActive(AttackTimerHandle))
+            {
+                TryAttackTarget();
+                GetWorld()->GetTimerManager().SetTimer(AttackTimerHandle, this,
+                    &AFrontierEnemyAIController::TryAttackTarget, AttackInterval, true);
+            }
         }
     }
     else
     {
+        GetWorld()->GetTimerManager().ClearTimer(AttackTimerHandle);
         if (CurrentTarget.IsValid())
         {
             ClearFocus(EAIFocusPriority::Gameplay);
@@ -79,7 +85,9 @@ void AFrontierEnemyAIController::UpdateBehavior()
 void AFrontierEnemyAIController::TryAttackTarget()
 {
     AActor* Target = CurrentTarget.Get();
-    if (!IsValid(Target) || !CanSeeTarget(Target))
+    if (!IsValid(Target) || !GetPawn() ||
+        FVector::Dist(GetPawn()->GetActorLocation(), Target->GetActorLocation()) > AttackRange ||
+        !CanSeeTarget(Target))
     {
         return;
     }

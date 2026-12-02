@@ -1,0 +1,40 @@
+name: Package Windows (UE 5.5)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  package:
+    # Requires a Windows self-hosted runner with UE 5.5 installed.
+    runs-on: [self-hosted, Windows, X64, unreal-engine-5-5]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Locate Unreal Engine
+        shell: pwsh
+        run: |
+          $engine = $env:UE_5_5_ROOT
+          if (-not $engine) {
+            throw "Set UE_5_5_ROOT on the self-hosted runner to the Unreal Engine 5.5 installation directory."
+          }
+          $uat = Join-Path $engine "Engine/Build/BatchFiles/RunUAT.bat"
+          if (-not (Test-Path $uat)) {
+            throw "RunUAT.bat not found at $uat"
+          }
+          "UE_UAT=$uat" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Build and package
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:GITHUB_WORKSPACE "artifacts/Windows"
+          New-Item -ItemType Directory -Force -Path $output | Out-Null
+          & $env:UE_UAT BuildCookRun -project="$env:GITHUB_WORKSPACE/OperationFrontier.uproject" -noP4 -platform=Win64 -clientconfig=Development -build -cook -stage -pak -archive -archivedirectory="$output"
+          if ($LASTEXITCODE -ne 0) { throw "Unreal packaging failed with exit code $LASTEXITCODE" }
+
+      - name: Upload packaged build
+        uses: actions/upload-artifact@v4
+        with:
+          name: OperationFrontier-Windows
+          path: artifacts/Windows
+          if-no-files-found: error

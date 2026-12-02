@@ -17,6 +17,7 @@ AFrontierLootContainer::AFrontierLootContainer()
     InteractionArea->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
     InteractionArea->SetCollisionResponseToAllChannels(ECR_Ignore);
     InteractionArea->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
+    InteractionArea->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 }
 
 bool AFrontierLootContainer::TryLoot(AActor* LootingActor)

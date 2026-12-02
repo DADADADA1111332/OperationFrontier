@@ -14,6 +14,12 @@ class OPERATIONFRONTIER_API AFrontierEnemyCharacter : public ACharacter
 public:
     AFrontierEnemyCharacter();
 
+protected:
+    virtual void BeginPlay() override;
+
+    UFUNCTION()
+    void HandleDeath();
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Combat")
     TObjectPtr<UFrontierHealthComponent> HealthComponent;
 };

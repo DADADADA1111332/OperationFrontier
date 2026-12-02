@@ -129,7 +129,36 @@ void UFrontierWeaponComponent::FireShot()
     --MagazineAmmo;
 
     const FVector Start = Camera->GetComponentLocation();
-    const FVector End = Start + Camera->GetForwardVector() * Range;
+
+    // Movement-friendly accuracy: walking remains highly accurate without a stop-to-fire penalty.
+    // Sprinting and being airborne add a modest, controllable spread rather than disabling accurate fire.
+    float SpreadDegrees = 0.12f;
+    if (OwnerCharacter->GetCharacterMovement())
+    {
+        const UCharacterMovementComponent* Movement = OwnerCharacter->GetCharacterMovement();
+        const float Speed2D = OwnerCharacter->GetVelocity().Size2D();
+        if (Movement->IsFalling())
+        {
+            SpreadDegrees = 0.90f;
+        }
+        else if (OwnerCharacter->bIsCrouched)
+        {
+            SpreadDegrees = 0.06f;
+        }
+        else if (Speed2D > Movement->MaxWalkSpeed * 1.15f)
+        {
+            SpreadDegrees = 0.55f;
+        }
+        else if (Speed2D > 15.0f)
+        {
+            SpreadDegrees = 0.18f;
+        }
+    }
+
+    const FVector ShotDirection = FMath::VRandCone(
+        Camera->GetForwardVector(),
+        FMath::DegreesToRadians(SpreadDegrees));
+    const FVector End = Start + ShotDirection * Range;
 
     FCollisionQueryParams Params(SCENE_QUERY_STAT(FrontierWeaponTrace), true, OwnerCharacter);
     FHitResult Hit;

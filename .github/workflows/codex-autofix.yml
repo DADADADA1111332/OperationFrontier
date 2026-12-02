@@ -66,7 +66,9 @@ jobs:
             python Tools/validate_project.py
           fi
           git diff --check
-          git diff > repair.patch
+          git add -A
+          git reset -- failure.log codex-report.md 2>/dev/null || true
+          git diff --cached > repair.patch
           if [ -s repair.patch ]; then
             echo "created=true" >> "$GITHUB_OUTPUT"
           else
@@ -119,6 +121,3 @@ jobs:
           title: "Automated repair for failed UE5.8 build #${{ github.event.workflow_run.run_number }}"
           commit-message: "Fix: automated repair for UE5.8 build failure"
           body-path: repair/codex-report.md
-          body: |
-            Codex analyzed the failed Unreal Engine 5.8 packaging run and proposed this minimal repair.
-            Please review the diff and rerun the Windows packaging workflow before merging.

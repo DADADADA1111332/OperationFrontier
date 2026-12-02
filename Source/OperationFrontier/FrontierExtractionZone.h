@@ -2,10 +2,12 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "TimerManager.h"
 #include "FrontierExtractionZone.generated.h"
 
 class UBoxComponent;
 class USceneComponent;
+class UPrimitiveComponent;
 
 UCLASS()
 class OPERATIONFRONTIER_API AFrontierExtractionZone : public AActor

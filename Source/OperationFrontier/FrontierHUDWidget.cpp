@@ -5,6 +5,8 @@
 #include "FrontierWeaponComponent.h"
 #include "FrontierInventoryComponent.h"
 #include "FrontierLootContainer.h"
+#include "FrontierExtractionZone.h"
+#include "EngineUtils.h"
 #include "FrontierGameMode.h"
 #include "Engine/World.h"
 #include "Components/TextBlock.h"
@@ -78,10 +80,25 @@ void UFrontierHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
         const FVector End = Start + Player->GetFirstPersonCameraComponent()->GetForwardVector() * 250.0f;
         FHitResult Hit;
         FCollisionQueryParams Params(SCENE_QUERY_STAT(FrontierHUDContext), false, Player);
-        const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
-        ContextText->SetText(bHit && Cast<AFrontierLootContainer>(Hit.GetActor())
-            ? FText::FromString(TEXT("[E] SEARCH CONTAINER"))
-            : FText::GetEmpty());
+        bool bShowingPrompt = false;
+        for (TActorIterator<AFrontierExtractionZone> It(GetWorld()); It; ++It)
+        {
+            if (It->IsExtractingActor(Player))
+            {
+                ContextText->SetText(FText::FromString(FString::Printf(
+                    TEXT("EXTRACTION IN PROGRESS: %.0f SECONDS"), It->GetRemainingExtractionTime())));
+                bShowingPrompt = true;
+                break;
+            }
+        }
+
+        if (!bShowingPrompt)
+        {
+            const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
+            ContextText->SetText(bHit && Cast<AFrontierLootContainer>(Hit.GetActor())
+                ? FText::FromString(TEXT("[E] SEARCH CONTAINER"))
+                : FText::GetEmpty());
+        }
     }
 
     if (InventoryText && Player->GetInventoryComponent())

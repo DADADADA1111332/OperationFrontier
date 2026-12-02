@@ -19,6 +19,9 @@ public:
     float ApplyDamage(float DamageAmount);
 
     UFUNCTION(BlueprintCallable, Category="Health")
+    float ApplyBallisticDamage(float DamageAmount, int32 ArmorPenetration, bool bHeadshot);
+
+    UFUNCTION(BlueprintCallable, Category="Health")
     float Heal(float HealAmount);
 
     UFUNCTION(BlueprintPure, Category="Health")

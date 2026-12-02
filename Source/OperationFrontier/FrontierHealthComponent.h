@@ -15,17 +15,6 @@ struct FFrontierBodyInjury
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly) bool bBleeding = false;
 };
 
-UENUM(BlueprintType)
-enum class EFrontierBodyPart : uint8 { Head, Torso, LeftArm, RightArm, LeftLeg, RightLeg };
-
-USTRUCT(BlueprintType)
-struct FFrontierBodyInjury
-{
-    GENERATED_BODY()
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly) float Severity = 0.0f;
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly) bool bBleeding = false;
-};
-
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FFrontierHealthChanged, float, CurrentHealth, float, MaximumHealth);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FFrontierDeath);
 

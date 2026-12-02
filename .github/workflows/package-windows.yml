@@ -2,14 +2,10 @@ name: Package Playable Windows Test Build (UE 5.8)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'Source/**'
-      - 'Config/**'
-      - 'Content/**'
-      - 'OperationFrontier.uproject'
-      - '.github/workflows/package-windows.yml'
+
+concurrency:
+  group: operation-frontier-playable-package
+  cancel-in-progress: true
 
 permissions:
   contents: read

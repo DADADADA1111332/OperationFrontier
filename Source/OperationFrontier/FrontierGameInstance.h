@@ -19,6 +19,9 @@ public:
     UFUNCTION(BlueprintCallable, Category="Stash")
     void RegisterSuccessfulExtraction();
 
+    UFUNCTION(BlueprintCallable, Category="Stash")
+    bool CommitExtraction(const TArray<FFrontierInventoryEntry>& Items);
+
     UFUNCTION(BlueprintCallable, Category="Save")
     bool SaveProfile();
 

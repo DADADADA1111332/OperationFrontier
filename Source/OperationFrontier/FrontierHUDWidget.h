@@ -22,4 +22,6 @@ private:
     TObjectPtr<UTextBlock> AmmoText;
     UPROPERTY()
     TObjectPtr<UTextBlock> InventoryText;
+    UPROPERTY()
+    TObjectPtr<UTextBlock> ContextText;
 };

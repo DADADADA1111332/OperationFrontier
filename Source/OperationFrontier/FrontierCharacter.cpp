@@ -147,7 +147,8 @@ void AFrontierCharacter::UpdateMovementState(float DeltaSeconds)
 {
     if (bIsDead) return;
     const bool bMoving = GetVelocity().SizeSquared2D() > 25.0f;
-    const float InjurySpeedScale = HealthComponent ? (1.0f - HealthComponent->GetMovementPenalty()) : 1.0f;\n    if (bIsSprinting && bMoving)
+    const float InjurySpeedScale = HealthComponent ? (1.0f - HealthComponent->GetMovementPenalty()) : 1.0f;
+    if (bIsSprinting && bMoving)
     {
         Stamina = FMath::Max(0.0f, Stamina - SprintStaminaDrainPerSecond * DeltaSeconds);
         LastSprintTime = GetWorld()->GetTimeSeconds();
@@ -158,7 +159,8 @@ void AFrontierCharacter::UpdateMovementState(float DeltaSeconds)
         Stamina = FMath::Min(MaximumStamina, Stamina + StaminaRegenerationPerSecond * DeltaSeconds);
     }
 
-    if (bIsSprinting && Stamina <= 1.0f) StopSprint();\n    GetCharacterMovement()->MaxWalkSpeed = (bIsSprinting ? SprintSpeed : (bIsCrouching ? CrouchSpeed : WalkSpeed)) * InjurySpeedScale;
+    if (bIsSprinting && Stamina <= 1.0f) StopSprint();
+    GetCharacterMovement()->MaxWalkSpeed = (bIsSprinting ? SprintSpeed : (bIsCrouching ? CrouchSpeed : WalkSpeed)) * InjurySpeedScale;
 }
 
 void AFrontierCharacter::HandleReload()

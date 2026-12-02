@@ -4,6 +4,7 @@
 #include "FrontierWeaponComponent.h"
 #include "FrontierEquipmentComponent.h"
 #include "FrontierLootContainer.h"
+#include "FrontierEquipmentComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
@@ -36,6 +37,12 @@ void AFrontierCharacter::BeginPlay()
     if (HealthComponent)
     {
         HealthComponent->OnDeath.AddDynamic(this, &AFrontierCharacter::HandlePlayerDeath);
+    }
+    if (EquipmentComponent)
+    {
+        EquipmentComponent->EquipArmor(FName(TEXT("HELMET_PATROL")));
+        EquipmentComponent->EquipArmor(FName(TEXT("VEST_TACTICAL")));
+        EquipmentComponent->EquipGear(EFrontierGearSlot::Backpack, FName(TEXT("BAG_SCOUT")));
     }
 }
 

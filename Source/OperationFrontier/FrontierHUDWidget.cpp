@@ -1,4 +1,5 @@
 #include "FrontierHUDWidget.h"
+#include "Camera/CameraComponent.h"
 #include "FrontierCharacter.h"
 #include "FrontierHealthComponent.h"
 #include "FrontierWeaponComponent.h"

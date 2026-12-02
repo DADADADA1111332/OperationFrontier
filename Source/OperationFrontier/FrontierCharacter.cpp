@@ -2,6 +2,7 @@
 #include "FrontierHealthComponent.h"
 #include "FrontierInventoryComponent.h"
 #include "FrontierWeaponComponent.h"
+#include "FrontierEquipmentComponent.h"
 #include "FrontierLootContainer.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -17,6 +18,7 @@ AFrontierCharacter::AFrontierCharacter()
     HealthComponent = CreateDefaultSubobject<UFrontierHealthComponent>(TEXT("HealthComponent"));
     InventoryComponent = CreateDefaultSubobject<UFrontierInventoryComponent>(TEXT("InventoryComponent"));
     WeaponComponent = CreateDefaultSubobject<UFrontierWeaponComponent>(TEXT("WeaponComponent"));
+    EquipmentComponent = CreateDefaultSubobject<UFrontierEquipmentComponent>(TEXT("EquipmentComponent"));
 
     FirstPersonCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FirstPersonCamera"));
     FirstPersonCamera->SetupAttachment(GetCapsuleComponent());

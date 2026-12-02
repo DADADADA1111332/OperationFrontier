@@ -53,5 +53,8 @@ protected:
     int32 SlotCapacity = 24;
 
     UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Inventory")
+    int32 BonusCapacity = 0;
+
+    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Inventory")
     TArray<FFrontierInventoryEntry> Items;
 };

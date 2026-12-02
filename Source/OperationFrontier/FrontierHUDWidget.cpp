@@ -2,31 +2,37 @@
 #include "FrontierCharacter.h"
 #include "FrontierHealthComponent.h"
 #include "FrontierWeaponComponent.h"
+#include "FrontierInventoryComponent.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Blueprint/WidgetTree.h"
-#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 
 void UFrontierHUDWidget::NativeConstruct()
 {
     Super::NativeConstruct();
+    if (!WidgetTree)
+    {
+        return;
+    }
 
     UVerticalBox* Root = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("HUDRoot"));
     WidgetTree->RootWidget = Root;
 
     StatusText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("StatusText"));
-    StatusText->SetText(FText::FromString(TEXT("OPERATION: FRONTIER  |  HEALTH 100/100")));
+    StatusText->SetText(FText::FromString(TEXT("OPERATION: FRONTIER  |  HEALTH 100 / 100")));
     StatusText->SetColorAndOpacity(FSlateColor(FLinearColor::White));
-    UVerticalBoxSlot* StatusSlot = Root->AddChildToVerticalBox(StatusText);
-    StatusSlot->SetPadding(FMargin(18.0f, 18.0f, 0.0f, 4.0f));
+    Root->AddChildToVerticalBox(StatusText)->SetPadding(FMargin(18.0f, 18.0f, 0.0f, 4.0f));
 
     AmmoText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("AmmoText"));
     AmmoText->SetText(FText::FromString(TEXT("AMMO 30 / 120")));
     AmmoText->SetColorAndOpacity(FSlateColor(FLinearColor::White));
-    UVerticalBoxSlot* AmmoSlot = Root->AddChildToVerticalBox(AmmoText);
-    AmmoSlot->SetPadding(FMargin(18.0f, 2.0f, 0.0f, 0.0f));
+    Root->AddChildToVerticalBox(AmmoText)->SetPadding(FMargin(18.0f, 2.0f, 0.0f, 2.0f));
+
+    InventoryText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("InventoryText"));
+    InventoryText->SetColorAndOpacity(FSlateColor(FLinearColor::White));
+    Root->AddChildToVerticalBox(InventoryText)->SetPadding(FMargin(18.0f, 2.0f, 0.0f, 0.0f));
 }
 
 void UFrontierHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -48,5 +54,23 @@ void UFrontierHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
     if (AmmoText && Player->GetWeaponComponent())
     {
         AmmoText->SetText(FText::FromString(FString::Printf(TEXT("AMMO %d / %d"), Player->GetWeaponComponent()->GetMagazineAmmo(), Player->GetWeaponComponent()->GetReserveAmmo())));
+    }
+
+    if (InventoryText && Player->GetInventoryComponent())
+    {
+        const TArray<FFrontierInventoryEntry> Items = Player->GetInventoryComponent()->GetItems();
+        FString Summary = FString::Printf(TEXT("BAG %d / %d"), Player->GetInventoryComponent()->GetUsedSlots(), Player->GetInventoryComponent()->GetCapacity());
+        int32 Displayed = 0;
+        for (const FFrontierInventoryEntry& Item : Items)
+        {
+            if (Displayed >= 3)
+            {
+                Summary += TEXT("  ...");
+                break;
+            }
+            Summary += FString::Printf(TEXT("\n%s x%d"), *Item.ItemId.ToString(), Item.Quantity);
+            ++Displayed;
+        }
+        InventoryText->SetText(FText::FromString(Summary));
     }
 }

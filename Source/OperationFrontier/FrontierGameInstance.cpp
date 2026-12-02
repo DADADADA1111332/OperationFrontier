@@ -85,7 +85,7 @@ bool UFrontierGameInstance::CraftItem(FName ItemId, int32 Quantity)
     else if (Id == TEXT("MEDKIT")) { Cost(TEXT("CHEMICALS"), 4); Cost(TEXT("POLYMER"), 2); }
     else if (Id == TEXT("ARMOR_REPAIR_KIT") || Id == TEXT("HELMET_REPAIR_KIT")) { Cost(TEXT("SCRAP_METAL"), 3); Cost(TEXT("POLYMER"), 3); }
     else return false;
-    for (const FFrontierInventoryEntry& E : Costs) if (GetItemCount(E.ItemId) < E.Quantity * Quantity) return false;
+    auto CountStash = [this](FName SearchId) { int32 Total = 0; for (const FFrontierInventoryEntry& Entry : StashItems) if (Entry.ItemId == SearchId) Total += Entry.Quantity; return Total; };\n    for (const FFrontierInventoryEntry& E : Costs) if (CountStash(E.ItemId) < E.Quantity * Quantity) return false;
     const TArray<FFrontierInventoryEntry> Previous = StashItems;
     for (const FFrontierInventoryEntry& E : Costs) { int32 Left = E.Quantity * Quantity; for (int32 i=StashItems.Num()-1;i>=0 && Left>0;--i) if (StashItems[i].ItemId==E.ItemId) { int32 N=FMath::Min(Left,StashItems[i].Quantity); StashItems[i].Quantity-=N; Left-=N; if(StashItems[i].Quantity<=0) StashItems.RemoveAt(i); } }
     FFrontierInventoryEntry Output; Output.ItemId=ItemId; Output.Quantity=Quantity; Output.MaxStack=30;

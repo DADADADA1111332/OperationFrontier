@@ -48,6 +48,8 @@ void AFrontierCharacter::BeginPlay()
     if (InventoryComponent)
     {
         InventoryComponent->AddItem(FName(TEXT("MEDKIT")), 2, 3);
+        InventoryComponent->AddItem(FName(TEXT("ARMOR_REPAIR_KIT")), 1, 2);
+        InventoryComponent->AddItem(FName(TEXT("HELMET_REPAIR_KIT")), 1, 2);
     }
 }
 
@@ -75,6 +77,8 @@ void AFrontierCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
     PlayerInputComponent->BindAction(TEXT("Fire"), IE_Released, WeaponComponent.Get(), &UFrontierWeaponComponent::StopFire);
     PlayerInputComponent->BindAction(TEXT("Reload"), IE_Pressed, this, &AFrontierCharacter::HandleReload);
     PlayerInputComponent->BindAction(TEXT("UseMedkit"), IE_Pressed, this, &AFrontierCharacter::HandleUseMedkit);
+    PlayerInputComponent->BindAction(TEXT("RepairVest"), IE_Pressed, this, &AFrontierCharacter::HandleRepairVest);
+    PlayerInputComponent->BindAction(TEXT("RepairHelmet"), IE_Pressed, this, &AFrontierCharacter::HandleRepairHelmet);
     PlayerInputComponent->BindAction(TEXT("Interact"), IE_Pressed, this, &AFrontierCharacter::HandleInteract);
 }
 
@@ -164,6 +168,22 @@ void AFrontierCharacter::HandleUseMedkit()
     if (InventoryComponent->GetItemCount(MedkitItemId) <= 0) return;
     const float Restored = HealthComponent->Heal(45.0f);
     if (Restored > 0.0f) InventoryComponent->RemoveItem(MedkitItemId, 1);
+}
+
+void AFrontierCharacter::HandleRepairVest()
+{
+    if (bIsDead || !EquipmentComponent || !InventoryComponent) return;
+    const FName Kit(TEXT("ARMOR_REPAIR_KIT"));
+    if (InventoryComponent->GetItemCount(Kit) <= 0) return;
+    if (EquipmentComponent->RepairArmor(false, 65.0f) > 0.0f) InventoryComponent->RemoveItem(Kit, 1);
+}
+
+void AFrontierCharacter::HandleRepairHelmet()
+{
+    if (bIsDead || !EquipmentComponent || !InventoryComponent) return;
+    const FName Kit(TEXT("HELMET_REPAIR_KIT"));
+    if (InventoryComponent->GetItemCount(Kit) <= 0) return;
+    if (EquipmentComponent->RepairArmor(true, 65.0f) > 0.0f) InventoryComponent->RemoveItem(Kit, 1);
 }
 
 void AFrontierCharacter::HandleInteract()

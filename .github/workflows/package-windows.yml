@@ -1,32 +1,32 @@
-name: Package Windows (UE 5.8)
+name: Package Windows (UE 5.5)
 
 on:
   workflow_dispatch:
 
 jobs:
   package:
-    # Requires a Windows self-hosted runner with UE 5.8 installed.
-    runs-on: [self-hosted, Windows, X64, unreal-engine-5-8]
+    # Requires the existing Windows self-hosted runner with UE 5.5 installed.
+    runs-on: [self-hosted, Windows, X64, unreal-engine-5-5]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Locate Unreal Engine
-        shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File {0}
+      - name: Locate Unreal Engine 5.5
+        shell: powershell
         run: |
-          $engine = $env:UE_5_8_ROOT
+          $engine = $env:UE_5_5_ROOT
           if (-not $engine) {
-            $engine = "E:\Epic Games\UE_5.8"
+            throw "Set UE_5_5_ROOT on the runner to the exact Unreal Engine 5.5 installation directory."
           }
           $uat = Join-Path $engine "Engine/Build/BatchFiles/RunUAT.bat"
           if (-not (Test-Path $uat)) {
-            throw "Unreal Engine 5.8 not found at $engine. Set UE_5_8_ROOT on the runner if installed elsewhere."
+            throw "Unreal Engine 5.5 RunUAT.bat not found at $uat. Check UE_5_5_ROOT."
           }
           "UE_ENGINE_ROOT=$engine" | Out-File -FilePath $env:GITHUB_ENV -Append
           "UE_UAT=$uat" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Build and package
-        shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File {0}
+        shell: powershell
         run: |
           $output = Join-Path $env:GITHUB_WORKSPACE "artifacts/Windows"
           New-Item -ItemType Directory -Force -Path $output | Out-Null

@@ -8,6 +8,8 @@ jobs:
     # The self-hosted Windows runner performs the build locally.
     # Generic labels avoid requiring a custom label rename; set UE_5_8_ROOT on the runner.
     runs-on: [self-hosted, Windows, X64]
+    env:
+      UE_5_8_ROOT: 'E:\\Epic Games\\UE_5.8'
     steps:
       - name: Checkout
         uses: actions/checkout@v4

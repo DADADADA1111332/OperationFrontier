@@ -1,4 +1,7 @@
 #include "FrontierCharacter.h"
+#include "FrontierHealthComponent.h"
+#include "FrontierInventoryComponent.h"
+#include "FrontierWeaponComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
@@ -8,6 +11,10 @@ AFrontierCharacter::AFrontierCharacter()
 {
     PrimaryActorTick.bCanEverTick = false;
     GetCapsuleComponent()->InitCapsuleSize(42.0f, 96.0f);
+    HealthComponent = CreateDefaultSubobject<UFrontierHealthComponent>(TEXT("HealthComponent"));
+    InventoryComponent = CreateDefaultSubobject<UFrontierInventoryComponent>(TEXT("InventoryComponent"));
+    WeaponComponent = CreateDefaultSubobject<UFrontierWeaponComponent>(TEXT("WeaponComponent"));
+
     FirstPersonCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FirstPersonCamera"));
     FirstPersonCamera->SetupAttachment(GetCapsuleComponent());
     FirstPersonCamera->SetRelativeLocation(FVector(0.0f, 0.0f, 64.0f));
@@ -32,6 +39,8 @@ void AFrontierCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
     PlayerInputComponent->BindAction(TEXT("Sprint"), IE_Released, this, &AFrontierCharacter::StopSprint);
     PlayerInputComponent->BindAction(TEXT("Crouch"), IE_Pressed, this, &AFrontierCharacter::HandleCrouchPressed);
     PlayerInputComponent->BindAction(TEXT("Crouch"), IE_Released, this, &AFrontierCharacter::HandleCrouchReleased);
+    PlayerInputComponent->BindAction(TEXT("Fire"), IE_Pressed, WeaponComponent, &UFrontierWeaponComponent::StartFire);
+    PlayerInputComponent->BindAction(TEXT("Fire"), IE_Released, WeaponComponent, &UFrontierWeaponComponent::StopFire);
 }
 
 void AFrontierCharacter::MoveForward(float Value)

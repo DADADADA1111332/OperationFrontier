@@ -25,9 +25,16 @@ public:
     UFrontierEquipmentComponent* GetEquipmentComponent() const { return EquipmentComponent; }
     UFUNCTION(BlueprintPure, Category="Camera")
     UCameraComponent* GetFirstPersonCameraComponent() const { return FirstPersonCamera; }
+    UFUNCTION(BlueprintPure, Category="Movement")
+    float GetStamina() const { return Stamina; }
+    UFUNCTION(BlueprintPure, Category="Movement")
+    float GetMaximumStamina() const { return MaximumStamina; }
+    UFUNCTION(BlueprintPure, Category="Movement")
+    bool IsSprinting() const { return bIsSprinting; }
 
 protected:
     virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
     void MoveForward(float Value);
     void MoveRight(float Value);
@@ -41,8 +48,13 @@ protected:
     void HandleInteract();
     UFUNCTION()
     void HandlePlayerDeath();
+    void UpdateMovementState(float DeltaSeconds);
 
     bool bIsDead = false;
+    bool bIsSprinting = false;
+    bool bIsCrouching = false;
+    float Stamina = 100.0f;
+    float LastSprintTime = -100.0f;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
     TObjectPtr<UCameraComponent> FirstPersonCamera;
@@ -58,4 +70,14 @@ protected:
     float WalkSpeed = 360.0f;
     UPROPERTY(EditDefaultsOnly, Category="Movement")
     float SprintSpeed = 620.0f;
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Movement", meta=(ClampMin="1.0"))
+    float MaximumStamina = 100.0f;
+    UPROPERTY(EditDefaultsOnly, Category="Movement", meta=(ClampMin="0.1"))
+    float SprintStaminaDrainPerSecond = 22.0f;
+    UPROPERTY(EditDefaultsOnly, Category="Movement", meta=(ClampMin="0.1"))
+    float StaminaRegenerationPerSecond = 18.0f;
+    UPROPERTY(EditDefaultsOnly, Category="Movement", meta=(ClampMin="0.0"))
+    float StaminaRegenerationDelay = 1.25f;
+    UPROPERTY(EditDefaultsOnly, Category="Movement")
+    float CrouchSpeed = 180.0f;
 };

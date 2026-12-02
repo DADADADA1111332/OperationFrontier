@@ -5,3 +5,8 @@ AFrontierGameMode::AFrontierGameMode()
 {
     DefaultPawnClass = AFrontierCharacter::StaticClass();
 }
+
+void AFrontierGameMode::CompleteExtraction()
+{
+    bExtractionCompleted = true;
+}

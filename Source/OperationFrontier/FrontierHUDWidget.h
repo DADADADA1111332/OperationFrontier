@@ -19,6 +19,8 @@ private:
     UPROPERTY()
     TObjectPtr<UTextBlock> StatusText;
     UPROPERTY()
+    TObjectPtr<UTextBlock> StaminaText;
+    UPROPERTY()
     TObjectPtr<UTextBlock> AmmoText;
     UPROPERTY()
     TObjectPtr<UTextBlock> InventoryText;

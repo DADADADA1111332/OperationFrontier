@@ -65,9 +65,9 @@ jobs:
           if [ -f Tools/validate_project.py ]; then
             python Tools/validate_project.py
           fi
-          git diff --check
           git add -A
-          git reset -- failure.log codex-report.md 2>/dev/null || true
+          git restore --staged -- failure.log codex-report.md 2>/dev/null || true
+          git diff --cached --check
           git diff --cached > repair.patch
           if [ -s repair.patch ]; then
             echo "created=true" >> "$GITHUB_OUTPUT"

@@ -1,4 +1,6 @@
 #include "FrontierEquipmentComponent.h"
+#include "FrontierInventoryComponent.h"
+#include "GameFramework/Actor.h"
 
 UFrontierEquipmentComponent::UFrontierEquipmentComponent()
 {
@@ -36,6 +38,13 @@ bool UFrontierEquipmentComponent::EquipGear(EFrontierGearSlot Slot, FName GearId
         else if (GearId == FName(TEXT("BAG_EXPEDITION"))) InventoryBonusSlots = 24;
         else return false;
         BackpackId = GearId;
+        if (AActor* OwnerActor = GetOwner())
+        {
+            if (UFrontierInventoryComponent* Inventory = OwnerActor->FindComponentByClass<UFrontierInventoryComponent>())
+            {
+                Inventory->SetBonusCapacity(InventoryBonusSlots);
+            }
+        }
         return true;
     case EFrontierGearSlot::ChestRig:
         if (GearId != FName(TEXT("RIG_LIGHT")) && GearId != FName(TEXT("RIG_TACTICAL")) && GearId != FName(TEXT("RIG_HEAVY"))) return false;

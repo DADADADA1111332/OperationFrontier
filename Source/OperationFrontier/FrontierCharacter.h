@@ -48,6 +48,9 @@ protected:
     void HandleUseMedkit();
     void HandleRepairVest();
     void HandleRepairHelmet();
+    void HandleBandage();
+    void HandleSplint();
+    void HandleSurgeryKit();
     void HandleInteract();
     UFUNCTION()
     void HandlePlayerDeath();

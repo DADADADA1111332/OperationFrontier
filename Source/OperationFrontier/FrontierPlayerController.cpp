@@ -8,6 +8,10 @@ void AFrontierPlayerController::BeginPlay()
     Super::BeginPlay();
     bShowMouseCursor = false;
     SetInputMode(FInputModeGameOnly());
+    if (PlayerCameraManager)
+    {
+        PlayerCameraManager->StartCameraFade(1.0f, 0.0f, 1.25f, FLinearColor::Black, false, true);
+    }
 
     if (UFrontierHUDWidget* HUD = CreateWidget<UFrontierHUDWidget>(this, UFrontierHUDWidget::StaticClass()))
     {

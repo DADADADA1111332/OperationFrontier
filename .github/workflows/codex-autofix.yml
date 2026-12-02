@@ -105,6 +105,7 @@ jobs:
           # escapes the automation-only directories. This check runs before staging.
           $changed = @(
             git diff --name-only
+            git diff --cached --name-only
             git ls-files --others --exclude-standard
           ) | Where-Object { $_ -and $_ -notmatch '^(failure\.log|repair-prompt\.md|repair-report\.md|alphacode-output\.txt)          git diff --cached --check
           if ((git diff --cached --name-only | Measure-Object -Line).Lines -gt 0) {

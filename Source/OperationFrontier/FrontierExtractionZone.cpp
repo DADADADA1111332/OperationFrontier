@@ -21,6 +21,17 @@ AFrontierExtractionZone::AFrontierExtractionZone()
     Trigger->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
 }
 
+bool AFrontierExtractionZone::IsExtractingActor(const AActor* Actor) const
+{
+    return IsValid(Actor) && ExtractingActor.Get() == Actor && GetWorld() &&
+        GetWorld()->GetTimerManager().IsTimerActive(ExtractionTimerHandle);
+}
+
+float AFrontierExtractionZone::GetRemainingExtractionTime() const
+{
+    return GetWorld() ? GetWorld()->GetTimerManager().GetTimerRemaining(ExtractionTimerHandle) : 0.0f;
+}
+
 void AFrontierExtractionZone::BeginPlay()
 {
     Super::BeginPlay();

@@ -4,7 +4,6 @@
 #include "FrontierWeaponComponent.h"
 #include "FrontierEquipmentComponent.h"
 #include "FrontierLootContainer.h"
-#include "FrontierEquipmentComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"

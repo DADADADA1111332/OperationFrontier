@@ -7,6 +7,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Controller.h"
 
 AFrontierCharacter::AFrontierCharacter()
 {
@@ -24,6 +25,15 @@ AFrontierCharacter::AFrontierCharacter()
     GetCharacterMovement()->bOrientRotationToMovement = false;
     GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
     GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
+}
+
+void AFrontierCharacter::BeginPlay()
+{
+    Super::BeginPlay();
+    if (HealthComponent)
+    {
+        HealthComponent->OnDeath.AddDynamic(this, &AFrontierCharacter::HandlePlayerDeath);
+    }
 }
 
 void AFrontierCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -89,5 +99,25 @@ void AFrontierCharacter::HandleInteract()
         {
             Container->TryLoot(this);
         }
+    }
+}
+
+void AFrontierCharacter::HandlePlayerDeath()
+{
+    if (bIsDead)
+    {
+        return;
+    }
+
+    bIsDead = true;
+    if (WeaponComponent)
+    {
+        WeaponComponent->StopFire();
+    }
+
+    GetCharacterMovement()->DisableMovement();
+    if (AController* PlayerController = GetController())
+    {
+        DisableInput(Cast<APlayerController>(PlayerController));
     }
 }

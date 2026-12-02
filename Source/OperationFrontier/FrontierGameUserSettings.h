@@ -12,6 +12,9 @@ class OPERATIONFRONTIER_API UFrontierGameUserSettings : public UGameUserSettings
 public:
     static UFrontierGameUserSettings* GetFrontierSettings();
 
+    UPROPERTY(Config, BlueprintReadOnly, Category="Frontier|Language")
+    FString LanguageCulture = TEXT("en");
+
     UPROPERTY(Config, BlueprintReadOnly, Category="Frontier|Controls")
     float MouseSensitivity = 1.0f;
 
@@ -26,6 +29,9 @@ public:
 
     UPROPERTY(Config, BlueprintReadOnly, Category="Frontier|Audio")
     float EffectsVolume = 0.8f;
+
+    UFUNCTION(BlueprintCallable, Category="Frontier|Language")
+    void SetLanguageCulture(const FString& CultureCode);
 
     UFUNCTION(BlueprintCallable, Category="Frontier|Controls")
     void SetMouseSensitivity(float Value);

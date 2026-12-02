@@ -13,7 +13,7 @@
 
 AFrontierCharacter::AFrontierCharacter()
 {
-    PrimaryActorTick.bCanEverTick = false;
+    PrimaryActorTick.bCanEverTick = true;
     GetCapsuleComponent()->InitCapsuleSize(42.0f, 96.0f);
     HealthComponent = CreateDefaultSubobject<UFrontierHealthComponent>(TEXT("HealthComponent"));
     InventoryComponent = CreateDefaultSubobject<UFrontierInventoryComponent>(TEXT("InventoryComponent"));
@@ -33,6 +33,7 @@ AFrontierCharacter::AFrontierCharacter()
 void AFrontierCharacter::BeginPlay()
 {
     Super::BeginPlay();
+    Stamina = MaximumStamina;
     if (HealthComponent)
     {
         HealthComponent->OnDeath.AddDynamic(this, &AFrontierCharacter::HandlePlayerDeath);
@@ -43,6 +44,12 @@ void AFrontierCharacter::BeginPlay()
         EquipmentComponent->EquipArmor(FName(TEXT("VEST_TACTICAL")));
         EquipmentComponent->EquipGear(EFrontierGearSlot::Backpack, FName(TEXT("BAG_SCOUT")));
     }
+}
+
+void AFrontierCharacter::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    UpdateMovementState(DeltaSeconds);
 }
 
 void AFrontierCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -77,31 +84,68 @@ void AFrontierCharacter::MoveRight(float Value)
 }
 void AFrontierCharacter::Turn(float Value) { AddControllerYawInput(Value); }
 void AFrontierCharacter::LookUp(float Value) { AddControllerPitchInput(Value); }
-void AFrontierCharacter::StartSprint() { GetCharacterMovement()->MaxWalkSpeed = SprintSpeed; }
-void AFrontierCharacter::StopSprint() { GetCharacterMovement()->MaxWalkSpeed = WalkSpeed; }
-void AFrontierCharacter::HandleCrouchPressed() { Crouch(); }
-void AFrontierCharacter::HandleCrouchReleased() { UnCrouch(); }
+
+void AFrontierCharacter::StartSprint()
+{
+    if (!bIsDead && !bIsCrouching && Stamina > 1.0f)
+    {
+        bIsSprinting = true;
+        GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
+    }
+}
+
+void AFrontierCharacter::StopSprint()
+{
+    bIsSprinting = false;
+    GetCharacterMovement()->MaxWalkSpeed = bIsCrouching ? CrouchSpeed : WalkSpeed;
+}
+
+void AFrontierCharacter::HandleCrouchPressed()
+{
+    if (bIsDead) return;
+    bIsCrouching = true;
+    StopSprint();
+    Crouch();
+    GetCharacterMovement()->MaxWalkSpeed = CrouchSpeed;
+}
+
+void AFrontierCharacter::HandleCrouchReleased()
+{
+    bIsCrouching = false;
+    UnCrouch();
+    GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+}
+
+void AFrontierCharacter::UpdateMovementState(float DeltaSeconds)
+{
+    if (bIsDead) return;
+    const bool bMoving = GetVelocity().SizeSquared2D() > 25.0f;
+    if (bIsSprinting && bMoving)
+    {
+        Stamina = FMath::Max(0.0f, Stamina - SprintStaminaDrainPerSecond * DeltaSeconds);
+        LastSprintTime = GetWorld()->GetTimeSeconds();
+        if (Stamina <= 0.0f) StopSprint();
+    }
+    else if (GetWorld()->GetTimeSeconds() - LastSprintTime >= StaminaRegenerationDelay)
+    {
+        Stamina = FMath::Min(MaximumStamina, Stamina + StaminaRegenerationPerSecond * DeltaSeconds);
+    }
+
+    if (bIsSprinting && Stamina <= 1.0f) StopSprint();
+}
 
 void AFrontierCharacter::HandleReload()
 {
-    if (WeaponComponent)
-    {
-        WeaponComponent->Reload();
-    }
+    if (WeaponComponent) WeaponComponent->Reload();
 }
 
 void AFrontierCharacter::HandleInteract()
 {
-    if (!FirstPersonCamera || !GetWorld())
-    {
-        return;
-    }
-
+    if (!FirstPersonCamera || !GetWorld()) return;
     const FVector Start = FirstPersonCamera->GetComponentLocation();
     const FVector End = Start + FirstPersonCamera->GetForwardVector() * 250.0f;
     FHitResult Hit;
     FCollisionQueryParams Params(SCENE_QUERY_STAT(FrontierInteractTrace), false, this);
-
     if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
     {
         if (AFrontierLootContainer* Container = Cast<AFrontierLootContainer>(Hit.GetActor()))
@@ -113,17 +157,10 @@ void AFrontierCharacter::HandleInteract()
 
 void AFrontierCharacter::HandlePlayerDeath()
 {
-    if (bIsDead)
-    {
-        return;
-    }
-
+    if (bIsDead) return;
     bIsDead = true;
-    if (WeaponComponent)
-    {
-        WeaponComponent->StopFire();
-    }
-
+    StopSprint();
+    if (WeaponComponent) WeaponComponent->StopFire();
     GetCharacterMovement()->DisableMovement();
     if (AController* PlayerController = GetController())
     {

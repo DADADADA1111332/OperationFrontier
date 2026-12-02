@@ -37,6 +37,16 @@ bool UFrontierWeaponComponent::EquipWeaponById(FName WeaponId)
     MagazineAmmo = MagazineCapacity;
     ReserveAmmo = FMath::Max(ReserveAmmo, MagazineCapacity);
     AttachmentDamageMultiplier = 1.0f;
+    CurrentAmmoId = NAME_None;
+    AmmoDamageMultiplier = 1.0f;
+    for (const FFrontierAmmoDefinition& Ammo : UFrontierEquipmentCatalog::GetAmmo())
+    {
+        if (Ammo.Caliber == CurrentCaliber)
+        {
+            SetAmmoType(Ammo.Id);
+            break;
+        }
+    }
     return true;
 }
 

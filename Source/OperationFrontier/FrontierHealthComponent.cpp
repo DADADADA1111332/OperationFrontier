@@ -1,4 +1,5 @@
 #include "FrontierHealthComponent.h"
+#include "FrontierEquipmentComponent.h"
 
 UFrontierHealthComponent::UFrontierHealthComponent()
 {
@@ -28,6 +29,23 @@ float UFrontierHealthComponent::ApplyDamage(float DamageAmount)
     }
 
     return AppliedDamage;
+}
+
+float UFrontierHealthComponent::ApplyBallisticDamage(float DamageAmount, int32 ArmorPenetration, bool bHeadshot)
+{
+    if (DamageAmount <= 0.0f || !IsAlive())
+    {
+        return 0.0f;
+    }
+    float FinalDamage = DamageAmount;
+    if (AActor* OwnerActor = GetOwner())
+    {
+        if (UFrontierEquipmentComponent* Equipment = OwnerActor->FindComponentByClass<UFrontierEquipmentComponent>())
+        {
+            FinalDamage = Equipment->ApplyArmorMitigation(DamageAmount, ArmorPenetration, bHeadshot);
+        }
+    }
+    return ApplyDamage(FinalDamage);
 }
 
 float UFrontierHealthComponent::Heal(float HealAmount)

@@ -36,6 +36,11 @@ jobs:
           "UE_BUILD=$build" | Out-File -FilePath $env:GITHUB_ENV -Append
           "UE_EDITOR_CMD=$editorCmd" | Out-File -FilePath $env:GITHUB_ENV -Append
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Validate project source
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         run: |

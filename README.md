@@ -11,7 +11,8 @@ This repository contains a growing C++ gameplay prototype. **It is not yet a ver
 - Loot containers with partial pickup when the inventory is full
 - Basic enemy line-of-sight detection, pursuit and close-range damage
 - Extraction countdown and persistent stash / successful-extraction save data
-- Runtime HUD for health and ammunition, plus a custom player controller
+- Runtime HUD for health, ammunition, inventory, loot prompts and extraction countdown, plus a custom player controller
+- Unreal automation tests for inventory stacking/removal and health damage/death
 - An Unreal Editor Python script to generate a simple greybox test level
 
 Not yet completed or validated:
@@ -53,6 +54,7 @@ The greybox generator creates a basic outdoor test area with a floor, simple ind
 | Left Mouse Button | Fire |
 | R | Reload |
 | E | Interact with a loot container |
+| Enter | Restart / redeploy the current raid |
 
 ## Packaging
 

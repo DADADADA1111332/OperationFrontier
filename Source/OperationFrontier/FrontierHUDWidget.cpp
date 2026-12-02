@@ -64,7 +64,25 @@ void UFrontierHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
         AmmoText->SetText(FText::FromString(FString::Printf(TEXT("AMMO %d / %d"), Player->GetWeaponComponent()->GetMagazineAmmo(), Player->GetWeaponComponent()->GetReserveAmmo())));
     }
 
-    if (AFrontierGameMode* GameMode = GetWorld()->GetAuthGameMode<AFrontierGameMode>())\n    {\n        if (GameMode->HasExtractionCompleted() && StatusText)\n        {\n            StatusText->SetText(FText::FromString(TEXT("EXTRACTION COMPLETE - RAID SUCCESS")));\n        }\n    }\n\n    if (ContextText && Player->GetFirstPersonCameraComponent())\n    {\n        const FVector Start = Player->GetFirstPersonCameraComponent()->GetComponentLocation();\n        const FVector End = Start + Player->GetFirstPersonCameraComponent()->GetForwardVector() * 250.0f;\n        FHitResult Hit;\n        FCollisionQueryParams Params(SCENE_QUERY_STAT(FrontierHUDContext), false, Player);\n        const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);\n        ContextText->SetText(bHit && Cast<AFrontierLootContainer>(Hit.GetActor())\n            ? FText::FromString(TEXT("[E] SEARCH CONTAINER"))\n            : FText::GetEmpty());\n    }
+    if (AFrontierGameMode* GameMode = GetWorld()->GetAuthGameMode<AFrontierGameMode>())
+    {
+        if (GameMode->HasExtractionCompleted() && StatusText)
+        {
+            StatusText->SetText(FText::FromString(TEXT("EXTRACTION COMPLETE - RAID SUCCESS")));
+        }
+    }
+
+    if (ContextText && Player->GetFirstPersonCameraComponent())
+    {
+        const FVector Start = Player->GetFirstPersonCameraComponent()->GetComponentLocation();
+        const FVector End = Start + Player->GetFirstPersonCameraComponent()->GetForwardVector() * 250.0f;
+        FHitResult Hit;
+        FCollisionQueryParams Params(SCENE_QUERY_STAT(FrontierHUDContext), false, Player);
+        const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
+        ContextText->SetText(bHit && Cast<AFrontierLootContainer>(Hit.GetActor())
+            ? FText::FromString(TEXT("[E] SEARCH CONTAINER"))
+            : FText::GetEmpty());
+    }
 
     if (InventoryText && Player->GetInventoryComponent())
     {

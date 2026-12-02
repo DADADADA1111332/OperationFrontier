@@ -1,12 +1,12 @@
-name: Package Windows (UE 5.5)
+name: Package Windows (UE 5.8)
 
 on:
   workflow_dispatch:
 
 jobs:
   package:
-    # Requires a Windows self-hosted runner with UE 5.5 installed.
-    runs-on: [self-hosted, Windows, X64, unreal-engine-5-5]
+    # Requires a Windows self-hosted runner with UE 5.8 installed.
+    runs-on: [self-hosted, Windows, X64, unreal-engine-5-8]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -14,13 +14,13 @@ jobs:
       - name: Locate Unreal Engine
         shell: pwsh
         run: |
-          $engine = $env:UE_5_5_ROOT
+          $engine = $env:UE_5_8_ROOT
           if (-not $engine) {
-            $engine = "C:\Program Files\Epic Games\UE_5.5"
+            $engine = "E:\Epic Games\UE_5.8"
           }
           $uat = Join-Path $engine "Engine/Build/BatchFiles/RunUAT.bat"
           if (-not (Test-Path $uat)) {
-            throw "Unreal Engine 5.5 not found at $engine. Set UE_5_5_ROOT on the runner if installed elsewhere."
+            throw "Unreal Engine 5.8 not found at $engine. Set UE_5_8_ROOT on the runner if installed elsewhere."
           }
           "UE_ENGINE_ROOT=$engine" | Out-File -FilePath $env:GITHUB_ENV -Append
           "UE_UAT=$uat" | Out-File -FilePath $env:GITHUB_ENV -Append

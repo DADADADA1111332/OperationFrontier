@@ -72,23 +72,23 @@ TArray<FFrontierAttachmentDefinition> UFrontierEquipmentCatalog::GetAttachments(
 TArray<FFrontierAmmoDefinition> UFrontierEquipmentCatalog::GetAmmo()
 {
     TArray<FFrontierAmmoDefinition> A;
-    auto Add=[&A](const TCHAR* Id,const TCHAR* Name,const TCHAR* Caliber,int32 Pen,float Mult){FFrontierAmmoDefinition D;D.Id=FName(Id);D.DisplayName=FText::FromString(Name);D.Caliber=FName(Caliber);D.ArmorPenetration=Pen;D.DamageMultiplier=Mult;A.Add(D);};
-    Add(TEXT("AMMO_556_BALL"),TEXT("5.56 Standard"),TEXT("5.56x45"),2,1.0f);
-    Add(TEXT("AMMO_556_AP"),TEXT("5.56 Armor Piercing"),TEXT("5.56x45"),4,0.90f);
-    Add(TEXT("AMMO_762_BALL"),TEXT("7.62 Standard"),TEXT("7.62x39"),3,1.0f);
-    Add(TEXT("AMMO_762_AP"),TEXT("7.62 Armor Piercing"),TEXT("7.62x39"),5,0.92f);
-    Add(TEXT("AMMO_9MM_FMJ"),TEXT("9mm FMJ"),TEXT("9x19"),1,1.0f);
-    Add(TEXT("AMMO_9MM_AP"),TEXT("9mm AP"),TEXT("9x19"),3,0.88f);
-    Add(TEXT("AMMO_338_AP"),TEXT(".338 AP"),TEXT(".338 Lapua"),6,0.95f);
-    Add(TEXT("AMMO_545_BALL"),TEXT("5.45 Standard"),TEXT("5.45x39"),2,1.0f);
-    Add(TEXT("AMMO_545_AP"),TEXT("5.45 AP"),TEXT("5.45x39"),4,0.90f);
-    Add(TEXT("AMMO_65_MATCH"),TEXT("6.5 Match"),TEXT("6.5 Creedmoor"),4,1.0f);
-    Add(TEXT("AMMO_45_FMJ"),TEXT(".45 FMJ"),TEXT(".45 ACP"),1,1.0f);
-    Add(TEXT("AMMO_45_AP"),TEXT(".45 AP"),TEXT(".45 ACP"),2,0.90f);
-    Add(TEXT("AMMO_46_AP"),TEXT("4.6 AP"),TEXT("4.6x30"),3,0.90f);
-    Add(TEXT("AMMO_308_MATCH"),TEXT(".308 Match"),TEXT("7.62x51"),4,1.0f);
-    Add(TEXT("AMMO_12G_SLUG"),TEXT("12 Gauge Slug"),TEXT("12 Gauge"),2,1.15f);
-    Add(TEXT("AMMO_57_FMJ"),TEXT("5.7 FMJ"),TEXT("5.7x28"),2,1.0f);
-    Add(TEXT("AMMO_12G_BUCK"),TEXT("12 Gauge Buckshot"),TEXT("12 Gauge"),1,1.0f);
+    auto Add=[&A](const TCHAR* Id,const TCHAR* Name,const TCHAR* Caliber,int32 Pen,int32 Tier,float Mult){FFrontierAmmoDefinition D;D.Id=FName(Id);D.DisplayName=FText::FromString(Name);D.Caliber=FName(Caliber);D.ArmorPenetration=Pen;D.AmmoTier=Tier;D.DamageMultiplier=Mult;A.Add(D);};
+    Add(TEXT("AMMO_556_BALL"),TEXT("5.56 Standard"),TEXT("5.56x45"),2,2,1.0f);
+    Add(TEXT("AMMO_556_AP"),TEXT("5.56 Armor Piercing"),TEXT("5.56x45"),4,4,0.90f);
+    Add(TEXT("AMMO_762_BALL"),TEXT("7.62 Standard"),TEXT("7.62x39"),3,3,1.0f);
+    Add(TEXT("AMMO_762_AP"),TEXT("7.62 Armor Piercing"),TEXT("7.62x39"),5,5,0.92f);
+    Add(TEXT("AMMO_9MM_FMJ"),TEXT("9mm FMJ"),TEXT("9x19"),1,1,1.0f);
+    Add(TEXT("AMMO_9MM_AP"),TEXT("9mm AP"),TEXT("9x19"),3,3,0.88f);
+    Add(TEXT("AMMO_338_AP"),TEXT(".338 AP"),TEXT(".338 Lapua"),6,6,0.95f);
+    Add(TEXT("AMMO_545_BALL"),TEXT("5.45 Standard"),TEXT("5.45x39"),2,2,1.0f);
+    Add(TEXT("AMMO_545_AP"),TEXT("5.45 AP"),TEXT("5.45x39"),4,4,0.90f);
+    Add(TEXT("AMMO_65_MATCH"),TEXT("6.5 Match"),TEXT("6.5 Creedmoor"),4,4,1.0f);
+    Add(TEXT("AMMO_45_FMJ"),TEXT(".45 FMJ"),TEXT(".45 ACP"),1,1,1.0f);
+    Add(TEXT("AMMO_45_AP"),TEXT(".45 AP"),TEXT(".45 ACP"),2,2,0.90f);
+    Add(TEXT("AMMO_46_AP"),TEXT("4.6 AP"),TEXT("4.6x30"),3,3,0.90f);
+    Add(TEXT("AMMO_308_MATCH"),TEXT(".308 Match"),TEXT("7.62x51"),4,4,1.0f);
+    Add(TEXT("AMMO_12G_SLUG"),TEXT("12 Gauge Slug"),TEXT("12 Gauge"),2,2,1.15f);
+    Add(TEXT("AMMO_57_FMJ"),TEXT("5.7 FMJ"),TEXT("5.7x28"),2,2,1.0f);
+    Add(TEXT("AMMO_12G_BUCK"),TEXT("12 Gauge Buckshot"),TEXT("12 Gauge"),1,1,1.0f);
     return A;
 }

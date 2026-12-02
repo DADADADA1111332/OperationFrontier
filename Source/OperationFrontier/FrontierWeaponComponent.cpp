@@ -158,6 +158,12 @@ void UFrontierWeaponComponent::FireShot()
         }
     }
 
+    if (UFrontierHealthComponent* OwnHealth = OwnerCharacter->FindComponentByClass<UFrontierHealthComponent>())
+    {
+        // Arm injuries make weapon control progressively less stable, up to +1.5 degrees.
+        SpreadDegrees += OwnHealth->GetAimPenalty() * 1.5f;
+    }
+
     const FVector ShotDirection = FMath::VRandCone(
         Camera->GetForwardVector(),
         FMath::DegreesToRadians(SpreadDegrees));

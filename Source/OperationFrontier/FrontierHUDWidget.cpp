@@ -38,6 +38,10 @@ void UFrontierHUDWidget::NativeConstruct()
     ArmorText->SetColorAndOpacity(FSlateColor(FLinearColor(0.45f, 0.75f, 1.0f, 1.0f)));
     Root->AddChildToVerticalBox(ArmorText)->SetPadding(FMargin(18.0f, 2.0f, 0.0f, 2.0f));
 
+    InjuryText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("InjuryText"));
+    InjuryText->SetColorAndOpacity(FSlateColor(FLinearColor(1.0f, 0.55f, 0.35f, 1.0f)));
+    Root->AddChildToVerticalBox(InjuryText)->SetPadding(FMargin(18.0f, 2.0f, 0.0f, 2.0f));
+
     AmmoText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("AmmoText"));
     AmmoText->SetText(FText::FromString(TEXT("AMMO 30 / 120")));
     AmmoText->SetColorAndOpacity(FSlateColor(FLinearColor::White));
@@ -86,6 +90,31 @@ void UFrontierHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
         const FString HelmetStatus = Helmet.ItemId.IsNone() ? TEXT("NONE") : FString::Printf(TEXT("T%d %.0f / %.0f"), HelmetClass, Helmet.CurrentDurability, Helmet.MaximumDurability);
         const FString VestStatus = Vest.ItemId.IsNone() ? TEXT("NONE") : FString::Printf(TEXT("T%d %.0f / %.0f"), VestClass, Vest.CurrentDurability, Vest.MaximumDurability);
         ArmorText->SetText(FText::FromString(FString::Printf(TEXT("ARMOR  |  HELMET %s  |  VEST %s"), *HelmetStatus, *VestStatus)));
+    }
+
+    if (InjuryText && Player->GetHealthComponent())
+    {
+        const UFrontierHealthComponent* Health = Player->GetHealthComponent();
+        const auto PartStatus = [Health](EFrontierBodyPart Part, const TCHAR* Label)
+        {
+            const float Severity = Health->GetInjurySeverity(Part);
+            if (Severity < 1.0f) return FString();
+            return FString::Printf(TEXT("%s %.0f"), Label, Severity);
+        };
+        FString Injuries;
+        const TArray<TPair<EFrontierBodyPart, const TCHAR*>> Parts = {
+            {EFrontierBodyPart::Head, TEXT("HEAD")}, {EFrontierBodyPart::Torso, TEXT("TORSO")},
+            {EFrontierBodyPart::LeftArm, TEXT("L-ARM")}, {EFrontierBodyPart::RightArm, TEXT("R-ARM")},
+            {EFrontierBodyPart::LeftLeg, TEXT("L-LEG")}, {EFrontierBodyPart::RightLeg, TEXT("R-LEG")}
+        };
+        for (const auto& Part : Parts)
+        {
+            const FString Status = PartStatus(Part.Key, Part.Value);
+            if (!Status.IsEmpty()) Injuries += (Injuries.IsEmpty() ? TEXT("") : TEXT("  |  ")) + Status;
+        }
+        if (Health->HasBleeding()) Injuries += TEXT("  |  BLEEDING");
+        if (Injuries.IsEmpty()) Injuries = TEXT("INJURIES: NONE");
+        InjuryText->SetText(FText::FromString(TEXT("INJURY  |  ") + Injuries + TEXT("  |  [G] BANDAGE [V] SPLINT [B] SURGERY")));
     }
 
     if (AmmoText && Player->GetWeaponComponent())

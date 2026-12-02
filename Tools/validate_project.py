@@ -43,6 +43,20 @@ required_files = [
 for relative in required_files:
     require((ROOT / relative).is_file(), f"Required project file missing: {relative}")
 
+# Catch two common generated-source defects before Unreal Build Tool runs.
+health_header = ROOT / "Source/OperationFrontier/FrontierHealthComponent.h"
+if health_header.exists():
+    health_text = health_header.read_text(encoding="utf-8")
+    require(health_text.count("enum class EFrontierBodyPart") == 1,
+            "EFrontierBodyPart must be declared exactly once")
+    require(health_text.count("struct FFrontierBodyInjury") == 1,
+            "FFrontierBodyInjury must be declared exactly once")
+
+for source_path in (ROOT / "Source/OperationFrontier").glob("*.cpp"):
+    source_text = source_path.read_text(encoding="utf-8")
+    require(r"\\n    " not in source_text,
+            f"Literal escaped newline found in C++ source: {source_path.name}")
+
 config_path = ROOT / "Config/DefaultEngine.ini"
 if config_path.exists():
     config = config_path.read_text(encoding="utf-8")

@@ -80,24 +80,127 @@ bool UFrontierGameInstance::BuyItem(FName ItemId, int32 Quantity)
 bool UFrontierGameInstance::CraftItem(FName ItemId, int32 Quantity)
 {
     if (Quantity <= 0 || Quantity > 99 || GetItemPrice(ItemId) <= 0) return false;
+
     TArray<FFrontierInventoryEntry> Costs;
-    auto Cost = [&Costs](const TCHAR* Id, int32 Count) { FFrontierInventoryEntry E; E.ItemId = FName(Id); E.Quantity = Count; E.MaxStack = 99; Costs.Add(E); };
+    auto Cost = [&Costs](const TCHAR* Id, int32 Count)
+    {
+        FFrontierInventoryEntry E;
+        E.ItemId = FName(Id);
+        E.Quantity = Count;
+        E.MaxStack = 99;
+        Costs.Add(E);
+    };
+
     const FString Id = ItemId.ToString();
-    if (Id.StartsWith(TEXT("AR_")) || Id.StartsWith(TEXT("DMR_")) || Id.StartsWith(TEXT("SNIPER_")) || Id.StartsWith(TEXT("SHOTGUN_")) || Id.StartsWith(TEXT("LMG_")) || Id.StartsWith(TEXT("SMG_")) || Id.StartsWith(TEXT("PISTOL_"))) { Cost(TEXT("SCRAP_METAL"), 12); Cost(TEXT("POLYMER"), 6); Cost(TEXT("ELECTRONICS"), 3); }
-    else if (Id.StartsWith(TEXT("HELMET_")) || Id.StartsWith(TEXT("VEST_"))) { Cost(TEXT("SCRAP_METAL"), 8); Cost(TEXT("POLYMER"), 10); Cost(TEXT("ELECTRONICS"), 1); }
-    else if (Id.StartsWith(TEXT("OPTIC_")) || Id.StartsWith(TEXT("MUZZLE_")) || Id.StartsWith(TEXT("GRIP_")) || Id.StartsWith(TEXT("STOCK_")) || Id.StartsWith(TEXT("MAG_")) || Id.StartsWith(TEXT("LIGHT_"))) { Cost(TEXT("SCRAP_METAL"), 4); Cost(TEXT("POLYMER"), 3); Cost(TEXT("ELECTRONICS"), 4); }
-    else if (Id.StartsWith(TEXT("AMMO_"))) { Cost(TEXT("SCRAP_METAL"), 1); Cost(TEXT("CHEMICALS"), 2); }
-    else if (Id == TEXT("MEDKIT")) { Cost(TEXT("CHEMICALS"), 4); Cost(TEXT("POLYMER"), 2); }
-    else if (Id == TEXT("ARMOR_REPAIR_KIT") || Id == TEXT("HELMET_REPAIR_KIT")) { Cost(TEXT("SCRAP_METAL"), 3); Cost(TEXT("POLYMER"), 3); }
+    int32 OutputQuantity = Quantity;
+    int32 OutputMaxStack = 30;
+
+    // Ammunition is manufactured in practical batches: 30 rounds, or 10 shells/heavy rounds.
+    if (Id.StartsWith(TEXT("AMMO_")))
+    {
+        const bool bHeavyOrShotgun = Id == TEXT("AMMO_338_AP") || Id == TEXT("AMMO_12G_SLUG") || Id == TEXT("AMMO_12G_BUCK");
+        const int32 BatchSize = bHeavyOrShotgun ? 10 : 30;
+        OutputQuantity = Quantity * BatchSize;
+        OutputMaxStack = 120;
+
+        int32 Tier = 1;
+        if (Id == TEXT("AMMO_556_AP") || Id == TEXT("AMMO_545_AP") || Id == TEXT("AMMO_65_MATCH") || Id == TEXT("AMMO_308_MATCH")) Tier = 4;
+        else if (Id == TEXT("AMMO_762_AP")) Tier = 5;
+        else if (Id == TEXT("AMMO_338_AP")) Tier = 6;
+        else if (Id == TEXT("AMMO_9MM_AP") || Id == TEXT("AMMO_46_AP") || Id == TEXT("AMMO_57_FMJ")) Tier = 3;
+        else if (Id == TEXT("AMMO_762_BALL") || Id == TEXT("AMMO_12G_SLUG")) Tier = 2;
+        else if (Id == TEXT("AMMO_45_AP")) Tier = 2;
+
+        if (Tier <= 2)
+        {
+            Cost(TEXT("SCRAP_METAL"), bHeavyOrShotgun ? 3 : 2);
+            Cost(TEXT("CHEMICALS"), bHeavyOrShotgun ? 4 : 3);
+        }
+        else if (Tier <= 4)
+        {
+            Cost(TEXT("SCRAP_METAL"), bHeavyOrShotgun ? 6 : 4);
+            Cost(TEXT("CHEMICALS"), bHeavyOrShotgun ? 8 : 6);
+            Cost(TEXT("ELECTRONICS"), 1);
+        }
+        else
+        {
+            Cost(TEXT("SCRAP_METAL"), 9);
+            Cost(TEXT("CHEMICALS"), 12);
+            Cost(TEXT("ELECTRONICS"), 2);
+            Cost(TEXT("POLYMER"), 2);
+        }
+    }
+    else if (Id.StartsWith(TEXT("AR_")) || Id.StartsWith(TEXT("DMR_")) || Id.StartsWith(TEXT("SNIPER_")) || Id.StartsWith(TEXT("SHOTGUN_")) || Id.StartsWith(TEXT("LMG_")) || Id.StartsWith(TEXT("SMG_")) || Id.StartsWith(TEXT("PISTOL_")))
+    {
+        Cost(TEXT("SCRAP_METAL"), 12); Cost(TEXT("POLYMER"), 6); Cost(TEXT("ELECTRONICS"), 3);
+    }
+    else if (Id.StartsWith(TEXT("HELMET_")) || Id.StartsWith(TEXT("VEST_")))
+    {
+        Cost(TEXT("SCRAP_METAL"), 8); Cost(TEXT("POLYMER"), 10); Cost(TEXT("ELECTRONICS"), 1);
+    }
+    else if (Id.StartsWith(TEXT("OPTIC_")) || Id.StartsWith(TEXT("MUZZLE_")) || Id.StartsWith(TEXT("GRIP_")) || Id.StartsWith(TEXT("STOCK_")) || Id.StartsWith(TEXT("MAG_")) || Id.StartsWith(TEXT("LIGHT_")))
+    {
+        Cost(TEXT("SCRAP_METAL"), 4); Cost(TEXT("POLYMER"), 3); Cost(TEXT("ELECTRONICS"), 4);
+    }
+    else if (Id == TEXT("MEDKIT"))
+    {
+        Cost(TEXT("CHEMICALS"), 4); Cost(TEXT("POLYMER"), 2);
+    }
+    else if (Id == TEXT("ARMOR_REPAIR_KIT") || Id == TEXT("HELMET_REPAIR_KIT"))
+    {
+        Cost(TEXT("SCRAP_METAL"), 3); Cost(TEXT("POLYMER"), 3);
+    }
     else return false;
-    auto CountStash = [this](FName SearchId) { int32 Total = 0; for (const FFrontierInventoryEntry& Entry : StashItems) if (Entry.ItemId == SearchId) Total += Entry.Quantity; return Total; };
-    for (const FFrontierInventoryEntry& E : Costs) if (CountStash(E.ItemId) < E.Quantity * Quantity) return false;
+
+    auto CountStash = [this](FName SearchId)
+    {
+        int32 Total = 0;
+        for (const FFrontierInventoryEntry& Entry : StashItems)
+            if (Entry.ItemId == SearchId) Total += Entry.Quantity;
+        return Total;
+    };
+
+    for (const FFrontierInventoryEntry& E : Costs)
+        if (CountStash(E.ItemId) < E.Quantity * Quantity) return false;
+
     const TArray<FFrontierInventoryEntry> Previous = StashItems;
-    for (const FFrontierInventoryEntry& E : Costs) { int32 Left = E.Quantity * Quantity; for (int32 i=StashItems.Num()-1;i>=0 && Left>0;--i) if (StashItems[i].ItemId==E.ItemId) { int32 N=FMath::Min(Left,StashItems[i].Quantity); StashItems[i].Quantity-=N; Left-=N; if(StashItems[i].Quantity<=0) StashItems.RemoveAt(i); } }
-    FFrontierInventoryEntry Output; Output.ItemId=ItemId; Output.Quantity=Quantity; Output.MaxStack=30;
-    int32 Left=Quantity; for(FFrontierInventoryEntry& E:StashItems) if(E.ItemId==ItemId && E.Quantity<E.MaxStack){int32 N=FMath::Min(Left,E.MaxStack-E.Quantity);E.Quantity+=N;Left-=N;if(Left<=0)break;}
-    while(Left>0){FFrontierInventoryEntry E=Output;E.Quantity=FMath::Min(Left,E.MaxStack);Left-=E.Quantity;StashItems.Add(E);}
-    if (SaveProfile()) return true; StashItems=Previous; return false;
+    for (const FFrontierInventoryEntry& E : Costs)
+    {
+        int32 LeftToConsume = E.Quantity * Quantity;
+        for (int32 i = StashItems.Num() - 1; i >= 0 && LeftToConsume > 0; --i)
+        {
+            if (StashItems[i].ItemId != E.ItemId) continue;
+            const int32 Removed = FMath::Min(LeftToConsume, StashItems[i].Quantity);
+            StashItems[i].Quantity -= Removed;
+            LeftToConsume -= Removed;
+            if (StashItems[i].Quantity <= 0) StashItems.RemoveAt(i);
+        }
+    }
+
+    FFrontierInventoryEntry Output;
+    Output.ItemId = ItemId;
+    Output.Quantity = OutputQuantity;
+    Output.MaxStack = OutputMaxStack;
+    int32 RemainingOutput = OutputQuantity;
+    for (FFrontierInventoryEntry& Entry : StashItems)
+    {
+        if (Entry.ItemId != ItemId || Entry.Quantity >= Entry.MaxStack) continue;
+        const int32 Added = FMath::Min(RemainingOutput, Entry.MaxStack - Entry.Quantity);
+        Entry.Quantity += Added;
+        RemainingOutput -= Added;
+        if (RemainingOutput <= 0) break;
+    }
+    while (RemainingOutput > 0)
+    {
+        FFrontierInventoryEntry NewEntry = Output;
+        NewEntry.Quantity = FMath::Min(RemainingOutput, OutputMaxStack);
+        RemainingOutput -= NewEntry.Quantity;
+        StashItems.Add(NewEntry);
+    }
+
+    if (SaveProfile()) return true;
+    StashItems = Previous;
+    return false;
 }
 
 void UFrontierGameInstance::DepositItems(const TArray<FFrontierInventoryEntry>& Items)

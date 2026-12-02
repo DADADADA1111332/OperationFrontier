@@ -17,6 +17,12 @@ class OPERATIONFRONTIER_API AFrontierExtractionZone : public AActor
 public:
     AFrontierExtractionZone();
 
+    UFUNCTION(BlueprintPure, Category="Extraction")
+    bool IsExtractingActor(const AActor* Actor) const;
+
+    UFUNCTION(BlueprintPure, Category="Extraction")
+    float GetRemainingExtractionTime() const;
+
 protected:
     virtual void BeginPlay() override;
 

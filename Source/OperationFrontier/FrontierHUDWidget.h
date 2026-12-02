@@ -23,6 +23,8 @@ private:
     UPROPERTY()
     TObjectPtr<UTextBlock> ArmorText;
     UPROPERTY()
+    TObjectPtr<UTextBlock> InjuryText;
+    UPROPERTY()
     TObjectPtr<UTextBlock> AmmoText;
     UPROPERTY()
     TObjectPtr<UTextBlock> InventoryText;

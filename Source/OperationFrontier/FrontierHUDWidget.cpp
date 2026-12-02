@@ -3,6 +3,7 @@
 #include "FrontierCharacter.h"
 #include "FrontierHealthComponent.h"
 #include "FrontierEquipmentComponent.h"
+#include "FrontierEquipmentCatalog.h"
 #include "FrontierWeaponComponent.h"
 #include "FrontierInventoryComponent.h"
 #include "FrontierLootContainer.h"
@@ -79,15 +80,20 @@ void UFrontierHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
     {
         const FFrontierArmorState Helmet = Player->GetEquipmentComponent()->GetHelmet();
         const FFrontierArmorState Vest = Player->GetEquipmentComponent()->GetVest();
-        const FString HelmetStatus = Helmet.ItemId.IsNone() ? TEXT("NONE") : FString::Printf(TEXT("%.0f / %.0f"), Helmet.CurrentDurability, Helmet.MaximumDurability);
-        const FString VestStatus = Vest.ItemId.IsNone() ? TEXT("NONE") : FString::Printf(TEXT("%.0f / %.0f"), Vest.CurrentDurability, Vest.MaximumDurability);
+        FFrontierArmorDefinition HelmetDef, VestDef;
+        const int32 HelmetClass = UFrontierEquipmentCatalog::FindArmor(Helmet.ItemId, HelmetDef) ? HelmetDef.ArmorClass : 0;
+        const int32 VestClass = UFrontierEquipmentCatalog::FindArmor(Vest.ItemId, VestDef) ? VestDef.ArmorClass : 0;
+        const FString HelmetStatus = Helmet.ItemId.IsNone() ? TEXT("NONE") : FString::Printf(TEXT("T%d %.0f / %.0f"), HelmetClass, Helmet.CurrentDurability, Helmet.MaximumDurability);
+        const FString VestStatus = Vest.ItemId.IsNone() ? TEXT("NONE") : FString::Printf(TEXT("T%d %.0f / %.0f"), VestClass, Vest.CurrentDurability, Vest.MaximumDurability);
         ArmorText->SetText(FText::FromString(FString::Printf(TEXT("ARMOR  |  HELMET %s  |  VEST %s"), *HelmetStatus, *VestStatus)));
     }
 
     if (AmmoText && Player->GetWeaponComponent())
     {
-        AmmoText->SetText(FText::FromString(FString::Printf(TEXT("AMMO %d / %d"),
-            Player->GetWeaponComponent()->GetMagazineAmmo(), Player->GetWeaponComponent()->GetReserveAmmo())));
+        AmmoText->SetText(FText::FromString(FString::Printf(TEXT("AMMO %d / %d  |  T%d PEN %d  |  %s"),
+            Player->GetWeaponComponent()->GetMagazineAmmo(), Player->GetWeaponComponent()->GetReserveAmmo(),
+            Player->GetWeaponComponent()->GetAmmoTier(), Player->GetWeaponComponent()->GetAmmoPenetration(),
+            *Player->GetWeaponComponent()->GetCurrentAmmoId().ToString())));
     }
 
     if (AFrontierGameMode* GameMode = GetWorld()->GetAuthGameMode<AFrontierGameMode>())

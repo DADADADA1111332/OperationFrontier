@@ -74,6 +74,7 @@ struct FFrontierAmmoDefinition
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FText DisplayName;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) FName Caliber = NAME_None;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, meta=(ClampMin="0", ClampMax="6")) int32 ArmorPenetration = 1;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, meta=(ClampMin="1", ClampMax="6")) int32 AmmoTier = 1;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, meta=(ClampMin="0.1")) float DamageMultiplier = 1.0f;
 };
 

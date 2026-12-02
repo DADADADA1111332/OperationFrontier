@@ -35,6 +35,7 @@ bool UFrontierWeaponComponent::EquipWeaponById(FName WeaponId)
     ReloadDuration = FMath::Max(0.1f, Definition.ReloadDuration);
     Range = FMath::Max(1.0f, Definition.Range);
     ArmorPenetration = Definition.ArmorPenetration;
+    AmmoTier = FMath::Clamp(Definition.ArmorPenetration, 1, 6);
     MagazineAmmo = MagazineCapacity;
     ReserveAmmo = FMath::Max(ReserveAmmo, MagazineCapacity);
     AttachmentDamageMultiplier = 1.0f;
@@ -59,6 +60,7 @@ bool UFrontierWeaponComponent::SetAmmoType(FName AmmoId)
         {
             CurrentAmmoId = Ammo.Id;
             ArmorPenetration = Ammo.ArmorPenetration;
+            AmmoTier = FMath::Clamp(Ammo.ArmorPenetration, 1, 6);
             AmmoDamageMultiplier = Ammo.DamageMultiplier;
             return true;
         }

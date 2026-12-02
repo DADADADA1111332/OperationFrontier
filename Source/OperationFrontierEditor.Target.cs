@@ -5,9 +5,8 @@ public class OperationFrontierEditorTarget : TargetRules
     public OperationFrontierEditorTarget(TargetInfo Target) : base(Target)
     {
         Type = TargetType.Editor;
-        bOverrideBuildEnvironment = true;
         DefaultBuildSettings = BuildSettingsVersion.V5;
-        IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_5;
+        IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_8;
         ExtraModuleNames.Add("OperationFrontier");
     }
 }

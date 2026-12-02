@@ -7,6 +7,7 @@ class UCameraComponent;
 class UFrontierHealthComponent;
 class UFrontierInventoryComponent;
 class UFrontierWeaponComponent;
+class UFrontierEquipmentComponent;
 
 UCLASS()
 class OPERATIONFRONTIER_API AFrontierCharacter : public ACharacter
@@ -20,6 +21,8 @@ public:
     UFrontierInventoryComponent* GetInventoryComponent() const { return InventoryComponent; }
     UFUNCTION(BlueprintPure, Category="Gameplay")
     UFrontierWeaponComponent* GetWeaponComponent() const { return WeaponComponent; }
+    UFUNCTION(BlueprintPure, Category="Gameplay")
+    UFrontierEquipmentComponent* GetEquipmentComponent() const { return EquipmentComponent; }
     UFUNCTION(BlueprintPure, Category="Camera")
     UCameraComponent* GetFirstPersonCameraComponent() const { return FirstPersonCamera; }
 
@@ -49,6 +52,8 @@ protected:
     TObjectPtr<UFrontierInventoryComponent> InventoryComponent;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Gameplay")
     TObjectPtr<UFrontierWeaponComponent> WeaponComponent;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Gameplay")
+    TObjectPtr<UFrontierEquipmentComponent> EquipmentComponent;
     UPROPERTY(EditDefaultsOnly, Category="Movement")
     float WalkSpeed = 360.0f;
     UPROPERTY(EditDefaultsOnly, Category="Movement")

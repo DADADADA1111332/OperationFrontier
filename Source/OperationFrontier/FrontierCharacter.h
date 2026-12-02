@@ -20,6 +20,8 @@ protected:
     void LookUp(float Value);
     void StartSprint();
     void StopSprint();
+    void HandleCrouchPressed();
+    void HandleCrouchReleased();
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
     TObjectPtr<UCameraComponent> FirstPersonCamera;

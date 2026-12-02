@@ -40,7 +40,10 @@ public:
     int32 GetUsedSlots() const { return Items.Num(); }
 
     UFUNCTION(BlueprintPure, Category="Inventory")
-    int32 GetCapacity() const { return SlotCapacity; }
+    int32 GetCapacity() const { return SlotCapacity + BonusCapacity; }
+
+    UFUNCTION(BlueprintCallable, Category="Inventory")
+    void SetBonusCapacity(int32 NewBonusCapacity) { BonusCapacity = FMath::Max(0, NewBonusCapacity); }
 
     UFUNCTION(BlueprintPure, Category="Inventory")
     TArray<FFrontierInventoryEntry> GetItems() const { return Items; }

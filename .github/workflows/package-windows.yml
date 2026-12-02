@@ -16,12 +16,13 @@ jobs:
         run: |
           $engine = $env:UE_5_5_ROOT
           if (-not $engine) {
-            throw "Set UE_5_5_ROOT on the self-hosted runner to the Unreal Engine 5.5 installation directory."
+            $engine = "C:\Program Files\Epic Games\UE_5.5"
           }
           $uat = Join-Path $engine "Engine/Build/BatchFiles/RunUAT.bat"
           if (-not (Test-Path $uat)) {
-            throw "RunUAT.bat not found at $uat"
+            throw "Unreal Engine 5.5 not found at $engine. Set UE_5_5_ROOT on the runner if installed elsewhere."
           }
+          "UE_ENGINE_ROOT=$engine" | Out-File -FilePath $env:GITHUB_ENV -Append
           "UE_UAT=$uat" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Build and package

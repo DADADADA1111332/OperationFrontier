@@ -25,6 +25,10 @@ required_files = [
     "Source/OperationFrontier/OperationFrontier.Build.cs",
     "Source/OperationFrontier/FrontierCharacter.h",
     "Source/OperationFrontier/FrontierCharacter.cpp",
+    "Source/OperationFrontier/FrontierEquipmentCatalog.h",
+    "Source/OperationFrontier/FrontierEquipmentCatalog.cpp",
+    "Source/OperationFrontier/FrontierEquipmentComponent.h",
+    "Source/OperationFrontier/FrontierEquipmentComponent.cpp",
     "Source/OperationFrontier/FrontierGameMode.h",
     "Source/OperationFrontier/FrontierGameMode.cpp",
     "Source/OperationFrontier/FrontierGameInstance.h",
@@ -72,6 +76,7 @@ if tests.exists():
     test_source = tests.read_text(encoding="utf-8")
     require("OperationFrontier.Inventory.StackingAndRemoval" in test_source, "Inventory automation test is missing")
     require("OperationFrontier.Health.DamageAndDeath" in test_source, "Health automation test is missing")
+    require("OperationFrontier.Equipment.CatalogAndArmor" in test_source, "Equipment automation test is missing")
 
 if errors:
     print("SOURCE VALIDATION FAILED")

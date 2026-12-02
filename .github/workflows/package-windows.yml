@@ -45,14 +45,31 @@ jobs:
           "UE_EDITOR_CMD=$editorCmd" | Out-File -FilePath $env:GITHUB_ENV -Append
           "UE_VC_REDIST=$redist" | Out-File -FilePath $env:GITHUB_ENV -Append
 
-      - name: Update required Visual C++ runtime
+      - name: Verify required Visual C++ runtime
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
         run: |
-          $process = Start-Process -FilePath $env:UE_VC_REDIST -ArgumentList "/install", "/quiet", "/norestart" -Wait -PassThru
-          if ($process.ExitCode -notin @(0, 3010, 1638)) {
-            throw "Visual C++ Redistributable installer failed with exit code $($process.ExitCode). The runner service may need administrator rights."
+          $runtimeKey = 'HKLM:\\SOFTWARE\\Microsoft\\VisualStudio\\14.0\\VC\\Runtimes\\x64'
+          $runtime = Get-ItemProperty -Path $runtimeKey -ErrorAction SilentlyContinue
+          $installedVersion = $null
+          if ($runtime -and $runtime.Version) {
+            $installedVersion = [version]($runtime.Version.TrimStart('v'))
           }
-          Write-Host "Visual C++ Redistributable installer exit code: $($process.ExitCode)"
+          $requiredVersion = [version]'14.50.35719.0'
+          if ($installedVersion -and $installedVersion -ge $requiredVersion) {
+            Write-Host "Visual C++ x64 runtime $installedVersion is already installed; skipping installer."
+          } else {
+            Write-Host "Installed Visual C++ runtime: $installedVersion; required: $requiredVersion."
+            Write-Host "Attempting the bundled UE 5.8 redistributable installer."
+            $process = Start-Process -FilePath $env:UE_VC_REDIST -ArgumentList "/install", "/quiet", "/norestart" -Wait -PassThru
+            if ($process.ExitCode -notin @(0, 3010, 1638)) {
+              throw "Visual C++ Redistributable installation failed with exit code $($process.ExitCode). Install the UE 5.8 required x64 runtime from an elevated Windows administrator session, then rerun packaging."
+            }
+            $runtime = Get-ItemProperty -Path $runtimeKey -ErrorAction SilentlyContinue
+            if (-not $runtime -or -not $runtime.Version -or ([version]($runtime.Version.TrimStart('v')) -lt $requiredVersion)) {
+              throw "Visual C++ x64 runtime is still below $requiredVersion after installation."
+            }
+            Write-Host "Visual C++ x64 runtime verified: $($runtime.Version)"
+          }
 
       - name: Compile project editor target
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"

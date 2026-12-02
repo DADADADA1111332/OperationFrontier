@@ -70,6 +70,7 @@ void AFrontierCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
     PlayerInputComponent->BindAction(TEXT("Fire"), IE_Pressed, WeaponComponent.Get(), &UFrontierWeaponComponent::StartFire);
     PlayerInputComponent->BindAction(TEXT("Fire"), IE_Released, WeaponComponent.Get(), &UFrontierWeaponComponent::StopFire);
     PlayerInputComponent->BindAction(TEXT("Reload"), IE_Pressed, this, &AFrontierCharacter::HandleReload);
+    PlayerInputComponent->BindAction(TEXT("UseMedkit"), IE_Pressed, this, &AFrontierCharacter::HandleUseMedkit);
     PlayerInputComponent->BindAction(TEXT("Interact"), IE_Pressed, this, &AFrontierCharacter::HandleInteract);
 }
 
@@ -149,6 +150,16 @@ void AFrontierCharacter::UpdateMovementState(float DeltaSeconds)
 void AFrontierCharacter::HandleReload()
 {
     if (WeaponComponent) WeaponComponent->Reload();
+}
+
+void AFrontierCharacter::HandleUseMedkit()
+{
+    if (bIsDead || !HealthComponent || !InventoryComponent || !HealthComponent->IsAlive()) return;
+    if (HealthComponent->GetHealth() >= HealthComponent->GetMaximumHealth()) return;
+    constexpr FName MedkitItemId(TEXT("MEDKIT"));
+    if (InventoryComponent->GetItemCount(MedkitItemId) <= 0) return;
+    const float Restored = HealthComponent->Heal(45.0f);
+    if (Restored > 0.0f) InventoryComponent->RemoveItem(MedkitItemId, 1);
 }
 
 void AFrontierCharacter::HandleInteract()

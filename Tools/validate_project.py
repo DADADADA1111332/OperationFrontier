@@ -34,6 +34,7 @@ required_files = [
     "Source/OperationFrontier/FrontierPlayerController.h",
     "Source/OperationFrontier/FrontierPlayerController.cpp",
     "Content/Python/generate_frontier_greybox.py",
+    "Source/OperationFrontier/Tests/FrontierGameplayTests.cpp",
 ]
 for relative in required_files:
     require((ROOT / relative).is_file(), f"Required project file missing: {relative}")
@@ -59,6 +60,18 @@ build_cs = ROOT / "Source/OperationFrontier/OperationFrontier.Build.cs"
 if build_cs.exists():
     build = build_cs.read_text(encoding="utf-8")
     require('"UMG"' in build, "UMG module dependency is missing")
+
+if errors:
+    print("SOURCE VALIDATION FAILED")
+    for error in errors:
+        print(f" - {error}")
+    sys.exit(1)
+
+tests = ROOT / "Source/OperationFrontier/Tests/FrontierGameplayTests.cpp"
+if tests.exists():
+    test_source = tests.read_text(encoding="utf-8")
+    require("OperationFrontier.Inventory.StackingAndRemoval" in test_source, "Inventory automation test is missing")
+    require("OperationFrontier.Health.DamageAndDeath" in test_source, "Health automation test is missing")
 
 if errors:
     print("SOURCE VALIDATION FAILED")

@@ -18,10 +18,7 @@
 void UFrontierHUDWidget::NativeConstruct()
 {
     Super::NativeConstruct();
-    if (!WidgetTree)
-    {
-        return;
-    }
+    if (!WidgetTree) return;
 
     UVerticalBox* Root = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("HUDRoot"));
     WidgetTree->RootWidget = Root;
@@ -30,6 +27,10 @@ void UFrontierHUDWidget::NativeConstruct()
     StatusText->SetText(FText::FromString(TEXT("OPERATION: FRONTIER  |  HEALTH 100 / 100")));
     StatusText->SetColorAndOpacity(FSlateColor(FLinearColor::White));
     Root->AddChildToVerticalBox(StatusText)->SetPadding(FMargin(18.0f, 18.0f, 0.0f, 4.0f));
+
+    StaminaText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("StaminaText"));
+    StaminaText->SetColorAndOpacity(FSlateColor(FLinearColor(0.35f, 0.9f, 0.55f, 1.0f)));
+    Root->AddChildToVerticalBox(StaminaText)->SetPadding(FMargin(18.0f, 2.0f, 0.0f, 2.0f));
 
     AmmoText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("AmmoText"));
     AmmoText->SetText(FText::FromString(TEXT("AMMO 30 / 120")));
@@ -49,10 +50,7 @@ void UFrontierHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
 {
     Super::NativeTick(MyGeometry, InDeltaTime);
     AFrontierCharacter* Player = Cast<AFrontierCharacter>(UGameplayStatics::GetPlayerCharacter(this, 0));
-    if (!Player)
-    {
-        return;
-    }
+    if (!Player) return;
 
     if (StatusText && Player->GetHealthComponent())
     {
@@ -63,17 +61,25 @@ void UFrontierHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
             : FText::FromString(FString::Printf(TEXT("OPERATION: FRONTIER  |  HEALTH %.0f / %.0f"), Health, MaxHealth)));
     }
 
+    if (StaminaText)
+    {
+        const float Stamina = Player->GetStamina();
+        const float MaxStamina = Player->GetMaximumStamina();
+        StaminaText->SetText(FText::FromString(FString::Printf(
+            TEXT("STAMINA %3.0f / %3.0f%s"), Stamina, MaxStamina,
+            Player->IsSprinting() ? TEXT("  |  SPRINTING") : TEXT(""))));
+    }
+
     if (AmmoText && Player->GetWeaponComponent())
     {
-        AmmoText->SetText(FText::FromString(FString::Printf(TEXT("AMMO %d / %d"), Player->GetWeaponComponent()->GetMagazineAmmo(), Player->GetWeaponComponent()->GetReserveAmmo())));
+        AmmoText->SetText(FText::FromString(FString::Printf(TEXT("AMMO %d / %d"),
+            Player->GetWeaponComponent()->GetMagazineAmmo(), Player->GetWeaponComponent()->GetReserveAmmo())));
     }
 
     if (AFrontierGameMode* GameMode = GetWorld()->GetAuthGameMode<AFrontierGameMode>())
     {
         if (GameMode->HasExtractionCompleted() && StatusText)
-        {
             StatusText->SetText(FText::FromString(TEXT("EXTRACTION COMPLETE - RAID SUCCESS")));
-        }
     }
 
     if (ContextText && Player->GetFirstPersonCameraComponent())
@@ -93,28 +99,23 @@ void UFrontierHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
                 break;
             }
         }
-
         if (!bShowingPrompt)
         {
             const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
             ContextText->SetText(bHit && Cast<AFrontierLootContainer>(Hit.GetActor())
-                ? FText::FromString(TEXT("[E] SEARCH CONTAINER"))
-                : FText::GetEmpty());
+                ? FText::FromString(TEXT("[E] SEARCH CONTAINER")) : FText::GetEmpty());
         }
     }
 
     if (InventoryText && Player->GetInventoryComponent())
     {
         const TArray<FFrontierInventoryEntry> Items = Player->GetInventoryComponent()->GetItems();
-        FString Summary = FString::Printf(TEXT("BAG %d / %d"), Player->GetInventoryComponent()->GetUsedSlots(), Player->GetInventoryComponent()->GetCapacity());
+        FString Summary = FString::Printf(TEXT("BAG %d / %d"),
+            Player->GetInventoryComponent()->GetUsedSlots(), Player->GetInventoryComponent()->GetCapacity());
         int32 Displayed = 0;
         for (const FFrontierInventoryEntry& Item : Items)
         {
-            if (Displayed >= 3)
-            {
-                Summary += TEXT("  ...");
-                break;
-            }
+            if (Displayed >= 3) { Summary += TEXT("  ..."); break; }
             Summary += FString::Printf(TEXT("\n%s x%d"), *Item.ItemId.ToString(), Item.Quantity);
             ++Displayed;
         }

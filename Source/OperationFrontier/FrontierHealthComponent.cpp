@@ -3,7 +3,77 @@
 
 UFrontierHealthComponent::UFrontierHealthComponent()
 {
-    PrimaryComponentTick.bCanEverTick = false;
+    PrimaryComponentTick.bCanEverTick = true;
+}
+
+void UFrontierHealthComponent::BeginPlay()
+{
+    Super::BeginPlay();
+    for (uint8 I = 0; I <= static_cast<uint8>(EFrontierBodyPart::RightLeg); ++I)
+        BodyInjuries.Add(static_cast<EFrontierBodyPart>(I), FFrontierBodyInjury());
+}
+
+void UFrontierHealthComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+    Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+    if (!IsAlive() || !bAnyBleeding) return;
+    BleedTickAccumulator += DeltaTime;
+    if (BleedTickAccumulator >= 1.0f)
+    {
+        BleedTickAccumulator = 0.0f;
+        ApplyDamage(1.5f);
+    }
+}
+
+FFrontierBodyInjury& UFrontierHealthComponent::GetInjuryRef(EFrontierBodyPart Part) { return BodyInjuries.FindOrAdd(Part); }
+const FFrontierBodyInjury& UFrontierHealthComponent::GetInjury(EFrontierBodyPart Part) const
+{
+    static const FFrontierBodyInjury Empty;
+    const FFrontierBodyInjury* Found = BodyInjuries.Find(Part);
+    return Found ? *Found : Empty;
+}
+float UFrontierHealthComponent::GetInjurySeverity(EFrontierBodyPart Part) const { return GetInjury(Part).Severity; }
+float UFrontierHealthComponent::GetMovementPenalty() const
+{
+    const float LegSeverity = FMath::Max(GetInjurySeverity(EFrontierBodyPart::LeftLeg), GetInjurySeverity(EFrontierBodyPart::RightLeg));
+    return FMath::Clamp(LegSeverity / 200.0f, 0.0f, 0.45f);
+}
+void UFrontierHealthComponent::AddInjury(EFrontierBodyPart Part, float Damage, bool bHeadshot)
+{
+    FFrontierBodyInjury& Injury = GetInjuryRef(Part);
+    Injury.Severity = FMath::Clamp(Injury.Severity + Damage * (bHeadshot ? 1.1f : 0.65f), 0.0f, 100.0f);
+    if (Injury.Severity >= 25.0f) Injury.bBleeding = true;
+    bAnyBleeding |= Injury.bBleeding;
+}
+bool UFrontierHealthComponent::TreatWithBandage()
+{
+    bool bChanged = false;
+    for (auto& Pair : BodyInjuries) { if (Pair.Value.bBleeding) bChanged = true; Pair.Value.bBleeding = false; }
+    bAnyBleeding = false;
+    return bChanged;
+}
+bool UFrontierHealthComponent::TreatWithSplint()
+{
+    bool bChanged = false;
+    const EFrontierBodyPart Parts[] = { EFrontierBodyPart::LeftArm, EFrontierBodyPart::RightArm, EFrontierBodyPart::LeftLeg, EFrontierBodyPart::RightLeg };
+    for (EFrontierBodyPart Part : Parts)
+    {
+        FFrontierBodyInjury& Injury = GetInjuryRef(Part);
+        if (Injury.Severity > 0.0f) { Injury.Severity = FMath::Max(0.0f, Injury.Severity - 45.0f); bChanged = true; }
+    }
+    return bChanged;
+}
+bool UFrontierHealthComponent::TreatWithSurgeryKit()
+{
+    bool bChanged = false;
+    for (auto& Pair : BodyInjuries)
+    {
+        if (Pair.Value.Severity > 0.0f || Pair.Value.bBleeding) bChanged = true;
+        Pair.Value.Severity = FMath::Max(0.0f, Pair.Value.Severity - 70.0f);
+        Pair.Value.bBleeding = false;
+    }
+    bAnyBleeding = false;
+    return bChanged;
 }
 
 float UFrontierHealthComponent::ApplyDamage(float DamageAmount)
@@ -31,7 +101,7 @@ float UFrontierHealthComponent::ApplyDamage(float DamageAmount)
     return AppliedDamage;
 }
 
-float UFrontierHealthComponent::ApplyBallisticDamage(float DamageAmount, int32 ArmorPenetration, bool bHeadshot)
+float UFrontierHealthComponent::ApplyBallisticDamage(float DamageAmount, int32 ArmorPenetration, bool bHeadshot, FName HitBone)
 {
     if (DamageAmount <= 0.0f || !IsAlive())
     {
@@ -45,6 +115,14 @@ float UFrontierHealthComponent::ApplyBallisticDamage(float DamageAmount, int32 A
             FinalDamage = Equipment->ApplyArmorMitigation(DamageAmount, ArmorPenetration, bHeadshot);
         }
     }
+    const FString Bone = HitBone.ToString().ToLower();
+    EFrontierBodyPart Part = EFrontierBodyPart::Torso;
+    if (Bone.Contains(TEXT("head")) || bHeadshot) Part = EFrontierBodyPart::Head;
+    else if (Bone.Contains(TEXT("arm_l")) || Bone.Contains(TEXT("hand_l"))) Part = EFrontierBodyPart::LeftArm;
+    else if (Bone.Contains(TEXT("arm_r")) || Bone.Contains(TEXT("hand_r"))) Part = EFrontierBodyPart::RightArm;
+    else if (Bone.Contains(TEXT("leg_l")) || Bone.Contains(TEXT("foot_l"))) Part = EFrontierBodyPart::LeftLeg;
+    else if (Bone.Contains(TEXT("leg_r")) || Bone.Contains(TEXT("foot_r"))) Part = EFrontierBodyPart::RightLeg;
+    AddInjury(Part, FinalDamage, bHeadshot);
     return ApplyDamage(FinalDamage);
 }
 

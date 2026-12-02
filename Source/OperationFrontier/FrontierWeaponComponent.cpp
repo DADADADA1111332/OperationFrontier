@@ -172,7 +172,7 @@ void UFrontierWeaponComponent::FireShot()
             if (UFrontierHealthComponent* Health = HitActor->FindComponentByClass<UFrontierHealthComponent>())
             {
                 const bool bHeadshot = Hit.BoneName.ToString().Contains(TEXT("head"), ESearchCase::IgnoreCase);
-                Health->ApplyBallisticDamage(Damage * AmmoDamageMultiplier * AttachmentDamageMultiplier, ArmorPenetration, bHeadshot);
+                Health->ApplyBallisticDamage(Damage * AmmoDamageMultiplier * AttachmentDamageMultiplier, ArmorPenetration, bHeadshot, Hit.BoneName);
             }
         }
     }

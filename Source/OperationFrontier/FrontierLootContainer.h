@@ -1,0 +1,39 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "FrontierLootContainer.generated.h"
+
+class UBoxComponent;
+class USceneComponent;
+
+UCLASS()
+class OPERATIONFRONTIER_API AFrontierLootContainer : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    AFrontierLootContainer();
+
+    UFUNCTION(BlueprintCallable, Category="Loot")
+    bool TryLoot(AActor* LootingActor);
+
+    UFUNCTION(BlueprintPure, Category="Loot")
+    int32 GetRemainingQuantity() const { return RemainingQuantity; }
+
+protected:
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Loot")
+    TObjectPtr<USceneComponent> SceneRoot;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Loot")
+    TObjectPtr<UBoxComponent> InteractionArea;
+
+    UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category="Loot")
+    FName ItemId = FName(TEXT("ScrapMetal"));
+
+    UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category="Loot", meta=(ClampMin="1"))
+    int32 RemainingQuantity = 4;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Loot", meta=(ClampMin="1"))
+    int32 MaxStack = 10;
+};

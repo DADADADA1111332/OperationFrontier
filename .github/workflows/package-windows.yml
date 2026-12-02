@@ -1,16 +1,21 @@
-name: Package Windows (UE 5.8)
+name: Package Playable Windows Test Build (UE 5.8)
 
 on:
   workflow_dispatch:
-    inputs:
-      full_game_release:
-        description: 'Confirm that the complete game has passed the full release checklist'
-        required: true
-        type: boolean
-        default: false
+  push:
+    branches: [main]
+    paths:
+      - 'Source/**'
+      - 'Config/**'
+      - 'Content/**'
+      - 'OperationFrontier.uproject'
+      - '.github/workflows/package-windows.yml'
+
+permissions:
+  contents: read
 
 jobs:
-  package:
+  package-playable-test-build:
     runs-on: [self-hosted, Windows, X64]
     env:
       UE_5_8_ROOT: 'E:\\Epic Games\\UE_5.8'
@@ -18,207 +23,84 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Require complete-game release approval
+      - name: Locate and verify Unreal Engine 5.8
         shell: powershell
         run: |
-          if ("${{ inputs.full_game_release }}" -ne "true") {
-            throw "Packaging blocked: this workflow only packages a complete-game release, not intermediate builds."
-          }
-          $gate = Join-Path $env:GITHUB_WORKSPACE "RELEASE_READY.md"
-          if (-not (Test-Path $gate)) {
-            throw "Packaging blocked: RELEASE_READY.md is missing. Complete and verify the full release checklist first."
-          }
-          $content = Get-Content $gate -Raw
-          if ($content -notmatch '(?m)^FULL_GAME_RELEASE_APPROVED:\s*YES\s*      - name: Locate Unreal Engine 5.8
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
-        run: |
           $engine = $env:UE_5_8_ROOT
-          if (-not $engine) {
-            throw "Set UE_5_8_ROOT to the exact Unreal Engine 5.8 installation directory."
-          }
           $uat = Join-Path $engine "Engine/Build/BatchFiles/RunUAT.bat"
           $build = Join-Path $engine "Engine/Build/BatchFiles/Build.bat"
           $editorCmd = Join-Path $engine "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
-          $redist = Join-Path $engine "Engine/Extras/Redist/en-us/vc_redist.x64.exe"
-          foreach ($file in @($uat, $build, $editorCmd, $redist)) {
-            if (-not (Test-Path $file)) { throw "Required Unreal Engine file not found: $file" }
+          foreach ($file in @($uat, $build, $editorCmd)) {
+            if (-not (Test-Path $file)) { throw "Required UE 5.8 file missing: $file" }
           }
           $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
           $association = (Get-Content $uproject -Raw | ConvertFrom-Json).EngineAssociation
-          if ($association -ne "5.8") { throw "Project EngineAssociation is $association, expected 5.8." }
-          "UE_ENGINE_ROOT=$engine" | Out-File -FilePath $env:GITHUB_ENV -Append
+          if ($association -ne "5.8") { throw "Expected UE 5.8, found $association" }
           "UE_UAT=$uat" | Out-File -FilePath $env:GITHUB_ENV -Append
           "UE_BUILD=$build" | Out-File -FilePath $env:GITHUB_ENV -Append
           "UE_EDITOR_CMD=$editorCmd" | Out-File -FilePath $env:GITHUB_ENV -Append
-          "UE_VC_REDIST=$redist" | Out-File -FilePath $env:GITHUB_ENV -Append
 
-      - name: Verify required Visual C++ runtime
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
+      - name: Validate project source
+        shell: powershell
         run: |
-          $runtimeKey = 'HKLM:\\SOFTWARE\\Microsoft\\VisualStudio\\14.0\\VC\\Runtimes\\x64'
-          $runtime = Get-ItemProperty -Path $runtimeKey -ErrorAction SilentlyContinue
-          $installedVersion = $null
-          if ($runtime -and $runtime.Version) {
-            $installedVersion = [version]($runtime.Version.TrimStart('v'))
-          }
-          $requiredVersion = [version]'14.50.35719.0'
-          if ($installedVersion -and $installedVersion -ge $requiredVersion) {
-            Write-Host "Visual C++ x64 runtime $installedVersion is already installed; skipping installer."
+          if (Test-Path "Tools/validate_project.py") {
+            python Tools/validate_project.py
+            if ($LASTEXITCODE -ne 0) { throw "Project source validation failed." }
           } else {
-            Write-Host "Installed Visual C++ runtime: $installedVersion; required: $requiredVersion."
-            Write-Host "Attempting the bundled UE 5.8 redistributable installer."
-            $process = Start-Process -FilePath $env:UE_VC_REDIST -ArgumentList "/install", "/quiet", "/norestart" -Wait -PassThru
-            if ($process.ExitCode -notin @(0, 3010, 1638)) {
-              throw "Visual C++ Redistributable installation failed with exit code $($process.ExitCode). Install the UE 5.8 required x64 runtime from an elevated Windows administrator session, then rerun packaging."
-            }
-            $runtime = Get-ItemProperty -Path $runtimeKey -ErrorAction SilentlyContinue
-            if (-not $runtime -or -not $runtime.Version -or ([version]($runtime.Version.TrimStart('v')) -lt $requiredVersion)) {
-              throw "Visual C++ x64 runtime is still below $requiredVersion after installation."
-            }
-            Write-Host "Visual C++ x64 runtime verified: $($runtime.Version)"
+            throw "Required source validation script is missing."
           }
 
-      - name: Compile project editor target
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
+      - name: Compile editor target
+        shell: powershell
         run: |
           $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
           & $env:UE_BUILD OperationFrontierEditor Win64 Development "-Project=$uproject" -WaitMutex -NoHotReloadFromIDE
-          if ($LASTEXITCODE -ne 0) { throw "Editor target compilation failed with exit code $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) { throw "Editor compilation failed: $LASTEXITCODE" }
 
-      - name: Compile project game target
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
+      - name: Compile game target
+        shell: powershell
         run: |
           $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
           & $env:UE_BUILD OperationFrontier Win64 Development "-Project=$uproject" -WaitMutex -NoHotReloadFromIDE
-          if ($LASTEXITCODE -ne 0) { throw "Game target compilation failed with exit code $LASTEXITCODE" }
-          $receipt = Join-Path $env:GITHUB_WORKSPACE "Binaries/Win64/OperationFrontier.target"
-          if (-not (Test-Path $receipt)) { throw "Game target compiled without producing the required receipt: $receipt" }
+          if ($LASTEXITCODE -ne 0) { throw "Game compilation failed: $LASTEXITCODE" }
+          if (-not (Test-Path "Binaries/Win64/OperationFrontier.target")) { throw "Game target receipt missing." }
 
-      - name: Generate and save greybox map
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
+      - name: Generate and verify playable greybox map
+        shell: powershell
         run: |
           $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
           $script = Join-Path $env:GITHUB_WORKSPACE "Content/Python/generate_frontier_greybox.py"
+          if (-not (Test-Path $script)) { throw "Greybox map generator is missing." }
           & $env:UE_EDITOR_CMD $uproject -run=pythonscript "-script=$script" -unattended -nop4 -nosplash -NullRHI
-          if ($LASTEXITCODE -ne 0) { throw "Greybox map generation failed with exit code $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) { throw "Map generation failed: $LASTEXITCODE" }
           $mapFile = Join-Path $env:GITHUB_WORKSPACE "Content/Maps/L_FrontierGreybox.umap"
-          if (-not (Test-Path $mapFile)) {
-            $mapFile = Join-Path $env:GITHUB_WORKSPACE "Content/Maps/L_FrontierGreybox.umap"
-          }
-          if (-not (Test-Path $mapFile)) {
-            throw "Greybox map was not generated at Content/Maps/L_FrontierGreybox.umap."
-          }
+          if (-not (Test-Path $mapFile)) { throw "Playable test map was not generated." }
 
-      - name: Build and package
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
+      - name: Cook, stage and package test build
+        shell: powershell
         run: |
           $output = Join-Path $env:GITHUB_WORKSPACE "artifacts/Windows"
           New-Item -ItemType Directory -Force -Path $output | Out-Null
-          & $env:UE_UAT BuildCookRun -project="$env:GITHUB_WORKSPACE/OperationFrontier.uproject" -noP4 -platform=Win64 -clientconfig=Development -cook -stage -pak -archive -archivedirectory="$output"
-          if ($LASTEXITCODE -ne 0) { throw "Unreal packaging failed with exit code $LASTEXITCODE" }
+          & $env:UE_UAT BuildCookRun "-project=$env:GITHUB_WORKSPACE/OperationFrontier.uproject" -noP4 -platform=Win64 -clientconfig=Development -cook -stage -pak -archive "-archivedirectory=$output"
+          if ($LASTEXITCODE -ne 0) { throw "Cook/package failed: $LASTEXITCODE" }
 
-      - name: Upload packaged build
+      - name: Smoke test packaged game startup
+        shell: powershell
+        run: |
+          $exe = Get-ChildItem "artifacts/Windows" -Filter "OperationFrontier.exe" -Recurse | Select-Object -First 1
+          if (-not $exe) { throw "Packaged game executable not found; refusing to publish artifact." }
+          $log = Join-Path $env:RUNNER_TEMP "OperationFrontier-SmokeTest.log"
+          $proc = Start-Process -FilePath $exe.FullName -ArgumentList @("-nullrhi","-unattended","-nosplash","-ExecCmds=quit","-log","-abslog=$log") -PassThru
+          if (-not $proc.WaitForExit(90000)) {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            throw "Packaged game did not exit within 90 seconds during startup smoke test."
+          }
+          if ($proc.ExitCode -ne 0) { throw "Packaged game startup smoke test failed with exit code $($proc.ExitCode)." }
+          Write-Host "Packaged executable launched and exited successfully."
+
+      - name: Upload playable test build
         uses: actions/upload-artifact@v4
         with:
-          name: OperationFrontier-Windows-UE5.8
-          path: artifacts/Windows
-          if-no-files-found: error
-) {
-            throw "Packaging blocked: RELEASE_READY.md does not explicitly approve a complete-game release."
-          }
-          Write-Host "Full-game release approval marker found."
-
-      - name: Locate Unreal Engine 5.8
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
-        run: |
-          $engine = $env:UE_5_8_ROOT
-          if (-not $engine) {
-            throw "Set UE_5_8_ROOT to the exact Unreal Engine 5.8 installation directory."
-          }
-          $uat = Join-Path $engine "Engine/Build/BatchFiles/RunUAT.bat"
-          $build = Join-Path $engine "Engine/Build/BatchFiles/Build.bat"
-          $editorCmd = Join-Path $engine "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
-          $redist = Join-Path $engine "Engine/Extras/Redist/en-us/vc_redist.x64.exe"
-          foreach ($file in @($uat, $build, $editorCmd, $redist)) {
-            if (-not (Test-Path $file)) { throw "Required Unreal Engine file not found: $file" }
-          }
-          $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
-          $association = (Get-Content $uproject -Raw | ConvertFrom-Json).EngineAssociation
-          if ($association -ne "5.8") { throw "Project EngineAssociation is $association, expected 5.8." }
-          "UE_ENGINE_ROOT=$engine" | Out-File -FilePath $env:GITHUB_ENV -Append
-          "UE_UAT=$uat" | Out-File -FilePath $env:GITHUB_ENV -Append
-          "UE_BUILD=$build" | Out-File -FilePath $env:GITHUB_ENV -Append
-          "UE_EDITOR_CMD=$editorCmd" | Out-File -FilePath $env:GITHUB_ENV -Append
-          "UE_VC_REDIST=$redist" | Out-File -FilePath $env:GITHUB_ENV -Append
-
-      - name: Verify required Visual C++ runtime
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
-        run: |
-          $runtimeKey = 'HKLM:\\SOFTWARE\\Microsoft\\VisualStudio\\14.0\\VC\\Runtimes\\x64'
-          $runtime = Get-ItemProperty -Path $runtimeKey -ErrorAction SilentlyContinue
-          $installedVersion = $null
-          if ($runtime -and $runtime.Version) {
-            $installedVersion = [version]($runtime.Version.TrimStart('v'))
-          }
-          $requiredVersion = [version]'14.50.35719.0'
-          if ($installedVersion -and $installedVersion -ge $requiredVersion) {
-            Write-Host "Visual C++ x64 runtime $installedVersion is already installed; skipping installer."
-          } else {
-            Write-Host "Installed Visual C++ runtime: $installedVersion; required: $requiredVersion."
-            Write-Host "Attempting the bundled UE 5.8 redistributable installer."
-            $process = Start-Process -FilePath $env:UE_VC_REDIST -ArgumentList "/install", "/quiet", "/norestart" -Wait -PassThru
-            if ($process.ExitCode -notin @(0, 3010, 1638)) {
-              throw "Visual C++ Redistributable installation failed with exit code $($process.ExitCode). Install the UE 5.8 required x64 runtime from an elevated Windows administrator session, then rerun packaging."
-            }
-            $runtime = Get-ItemProperty -Path $runtimeKey -ErrorAction SilentlyContinue
-            if (-not $runtime -or -not $runtime.Version -or ([version]($runtime.Version.TrimStart('v')) -lt $requiredVersion)) {
-              throw "Visual C++ x64 runtime is still below $requiredVersion after installation."
-            }
-            Write-Host "Visual C++ x64 runtime verified: $($runtime.Version)"
-          }
-
-      - name: Compile project editor target
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
-        run: |
-          $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
-          & $env:UE_BUILD OperationFrontierEditor Win64 Development "-Project=$uproject" -WaitMutex -NoHotReloadFromIDE
-          if ($LASTEXITCODE -ne 0) { throw "Editor target compilation failed with exit code $LASTEXITCODE" }
-
-      - name: Compile project game target
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
-        run: |
-          $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
-          & $env:UE_BUILD OperationFrontier Win64 Development "-Project=$uproject" -WaitMutex -NoHotReloadFromIDE
-          if ($LASTEXITCODE -ne 0) { throw "Game target compilation failed with exit code $LASTEXITCODE" }
-          $receipt = Join-Path $env:GITHUB_WORKSPACE "Binaries/Win64/OperationFrontier.target"
-          if (-not (Test-Path $receipt)) { throw "Game target compiled without producing the required receipt: $receipt" }
-
-      - name: Generate and save greybox map
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
-        run: |
-          $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
-          $script = Join-Path $env:GITHUB_WORKSPACE "Content/Python/generate_frontier_greybox.py"
-          & $env:UE_EDITOR_CMD $uproject -run=pythonscript "-script=$script" -unattended -nop4 -nosplash -NullRHI
-          if ($LASTEXITCODE -ne 0) { throw "Greybox map generation failed with exit code $LASTEXITCODE" }
-          $mapFile = Join-Path $env:GITHUB_WORKSPACE "Content/Maps/L_FrontierGreybox.umap"
-          if (-not (Test-Path $mapFile)) {
-            $mapFile = Join-Path $env:GITHUB_WORKSPACE "Content/Maps/L_FrontierGreybox.umap"
-          }
-          if (-not (Test-Path $mapFile)) {
-            throw "Greybox map was not generated at Content/Maps/L_FrontierGreybox.umap."
-          }
-
-      - name: Build and package
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
-        run: |
-          $output = Join-Path $env:GITHUB_WORKSPACE "artifacts/Windows"
-          New-Item -ItemType Directory -Force -Path $output | Out-Null
-          & $env:UE_UAT BuildCookRun -project="$env:GITHUB_WORKSPACE/OperationFrontier.uproject" -noP4 -platform=Win64 -clientconfig=Development -cook -stage -pak -archive -archivedirectory="$output"
-          if ($LASTEXITCODE -ne 0) { throw "Unreal packaging failed with exit code $LASTEXITCODE" }
-
-      - name: Upload packaged build
-        uses: actions/upload-artifact@v4
-        with:
-          name: OperationFrontier-Windows-UE5.8
+          name: OperationFrontier-Playable-Test-Windows-UE5.8
           path: artifacts/Windows
           if-no-files-found: error

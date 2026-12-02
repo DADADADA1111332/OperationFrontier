@@ -2,6 +2,8 @@ name: Package Windows (UE 5.8)
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '*/16 * * * *'
   push:
     branches: [main]
     paths:

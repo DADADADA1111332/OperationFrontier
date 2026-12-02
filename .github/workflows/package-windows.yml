@@ -1,27 +1,31 @@
-name: Package Windows (UE 5.5)
+name: Package Windows (UE 5.8)
 
 on:
   workflow_dispatch:
 
 jobs:
   package:
-    # Requires the existing Windows self-hosted runner with UE 5.5 installed.
-    runs-on: [self-hosted, Windows, X64, unreal-engine-5-5]
+    # The self-hosted Windows runner performs the build locally.
+    # Generic labels avoid requiring a custom label rename; set UE_5_8_ROOT on the runner.
+    runs-on: [self-hosted, Windows, X64]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Locate Unreal Engine 5.5
+      - name: Locate Unreal Engine 5.8
         shell: powershell
         run: |
-          $engine = $env:UE_5_5_ROOT
+          $engine = $env:UE_5_8_ROOT
           if (-not $engine) {
-            throw "Set UE_5_5_ROOT on the runner to the exact Unreal Engine 5.5 installation directory."
+            throw "Set UE_5_8_ROOT on the runner to the exact Unreal Engine 5.8 installation directory."
           }
           $uat = Join-Path $engine "Engine/Build/BatchFiles/RunUAT.bat"
           if (-not (Test-Path $uat)) {
-            throw "Unreal Engine 5.5 RunUAT.bat not found at $uat. Check UE_5_5_ROOT."
+            throw "Unreal Engine 5.8 RunUAT.bat not found at $uat. Check UE_5_8_ROOT."
           }
+          $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
+          $association = (Get-Content $uproject -Raw | ConvertFrom-Json).EngineAssociation
+          if ($association -ne "5.8") { throw "Project EngineAssociation is $association, expected 5.8." }
           "UE_ENGINE_ROOT=$engine" | Out-File -FilePath $env:GITHUB_ENV -Append
           "UE_UAT=$uat" | Out-File -FilePath $env:GITHUB_ENV -Append
 
@@ -36,6 +40,6 @@ jobs:
       - name: Upload packaged build
         uses: actions/upload-artifact@v4
         with:
-          name: OperationFrontier-Windows
+          name: OperationFrontier-Windows-UE5.8
           path: artifacts/Windows
           if-no-files-found: error

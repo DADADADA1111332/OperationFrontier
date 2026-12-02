@@ -25,6 +25,8 @@ protected:
     void StopSprint();
     void HandleCrouchPressed();
     void HandleCrouchReleased();
+    void HandleReload();
+    void HandleInteract();
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
     TObjectPtr<UCameraComponent> FirstPersonCamera;

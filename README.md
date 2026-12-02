@@ -23,8 +23,8 @@ Not yet implemented or validated: weapons, damage/armor, enemy AI, loot, invento
 1. Clone or download this repository.
 2. Open OperationFrontier.uproject.
 3. Allow Unreal to compile the C++ module when prompted.
-4. Create a test map in Unreal Editor and place an AFrontierCharacter Blueprint or C++ character in the level.
-5. Configure the GameMode default pawn to that character before testing input.
+4. Create a test map in Unreal Editor and add a PlayerStart actor.
+5. The configured FrontierGameMode already uses AFrontierCharacter as its default pawn.
 
 ## Prototype controls
 

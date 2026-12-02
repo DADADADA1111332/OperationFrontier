@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "AIController.h"
+#include "TimerManager.h"
 #include "FrontierEnemyAIController.generated.h"
 
 UCLASS()

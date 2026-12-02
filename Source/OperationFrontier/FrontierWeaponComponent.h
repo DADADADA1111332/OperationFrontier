@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "FrontierEquipmentCatalog.h"
 #include "FrontierWeaponComponent.generated.h"
 
 UCLASS(ClassGroup=(Frontier), meta=(BlueprintSpawnableComponent))
@@ -20,6 +21,21 @@ public:
 
     UFUNCTION(BlueprintCallable, Category="Weapon")
     void Reload();
+
+    UFUNCTION(BlueprintCallable, Category="Weapon")
+    bool EquipWeaponById(FName WeaponId);
+
+    UFUNCTION(BlueprintCallable, Category="Weapon")
+    bool SetAmmoType(FName AmmoId);
+
+    UFUNCTION(BlueprintCallable, Category="Weapon")
+    bool InstallAttachment(FName AttachmentId);
+
+    UFUNCTION(BlueprintPure, Category="Weapon")
+    FName GetCurrentWeaponId() const { return CurrentWeaponId; }
+
+    UFUNCTION(BlueprintPure, Category="Weapon")
+    FName GetCurrentAmmoId() const { return CurrentAmmoId; }
 
     UFUNCTION(BlueprintPure, Category="Weapon")
     int32 GetMagazineAmmo() const { return MagazineAmmo; }
@@ -50,6 +66,7 @@ protected:
     int32 ReserveAmmo = 120;
 
 private:
+    virtual void BeginPlay() override;
     void FireShot();
     void FinishReload();
 
@@ -57,4 +74,10 @@ private:
     FTimerHandle ReloadTimerHandle;
     bool bWantsToFire = false;
     bool bIsReloading = false;
+    FName CurrentWeaponId = FName(TEXT("AR_RANGER"));
+    FName CurrentAmmoId = FName(TEXT("AMMO_556_BALL"));
+    FName CurrentCaliber = FName(TEXT("5.56x45"));
+    int32 ArmorPenetration = 2;
+    float AmmoDamageMultiplier = 1.0f;
+    float AttachmentDamageMultiplier = 1.0f;
 };

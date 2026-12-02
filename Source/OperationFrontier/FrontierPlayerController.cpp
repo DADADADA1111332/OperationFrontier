@@ -1,5 +1,7 @@
 #include "FrontierPlayerController.h"
 #include "FrontierHUDWidget.h"
+#include "Components/InputComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 void AFrontierPlayerController::BeginPlay()
 {
@@ -10,5 +12,22 @@ void AFrontierPlayerController::BeginPlay()
     if (UFrontierHUDWidget* HUD = CreateWidget<UFrontierHUDWidget>(this, UFrontierHUDWidget::StaticClass()))
     {
         HUD->AddToViewport(10);
+    }
+}
+void AFrontierPlayerController::SetupInputComponent()
+{
+    Super::SetupInputComponent();
+    if (InputComponent)
+    {
+        InputComponent->BindAction(TEXT("Restart"), IE_Pressed, this, &AFrontierPlayerController::RestartRaid);
+    }
+}
+
+void AFrontierPlayerController::RestartRaid()
+{
+    const FString CurrentLevel = UGameplayStatics::GetCurrentLevelName(this, true);
+    if (!CurrentLevel.IsEmpty())
+    {
+        UGameplayStatics::OpenLevel(this, FName(*CurrentLevel));
     }
 }

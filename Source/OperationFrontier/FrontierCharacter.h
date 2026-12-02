@@ -1,0 +1,32 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "FrontierCharacter.generated.h"
+
+class UCameraComponent;
+
+UCLASS()
+class OPERATIONFRONTIER_API AFrontierCharacter : public ACharacter
+{
+    GENERATED_BODY()
+public:
+    AFrontierCharacter();
+
+protected:
+    virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+    void MoveForward(float Value);
+    void MoveRight(float Value);
+    void Turn(float Value);
+    void LookUp(float Value);
+    void StartSprint();
+    void StopSprint();
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
+    TObjectPtr<UCameraComponent> FirstPersonCamera;
+
+    UPROPERTY(EditDefaultsOnly, Category="Movement")
+    float WalkSpeed = 360.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category="Movement")
+    float SprintSpeed = 620.0f;
+};

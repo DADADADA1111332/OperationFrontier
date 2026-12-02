@@ -55,4 +55,35 @@ bool FFrontierHealthDamageTest::RunTest(const FString& Parameters)
     return true;
 }
 
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+    FFrontierEquipmentCatalogTest,
+    "OperationFrontier.Equipment.CatalogAndArmor",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FFrontierEquipmentCatalogTest::RunTest(const FString& Parameters)
+{
+    const TArray<FFrontierWeaponDefinition> Weapons = UFrontierEquipmentCatalog::GetWeapons();
+    const TArray<FFrontierArmorDefinition> Armor = UFrontierEquipmentCatalog::GetArmor();
+    const TArray<FFrontierAmmoDefinition> Ammo = UFrontierEquipmentCatalog::GetAmmo();
+    const TArray<FFrontierAttachmentDefinition> Attachments = UFrontierEquipmentCatalog::GetAttachments();
+    TestTrue(TEXT("Weapon catalog is populated"), Weapons.Num() >= 15);
+    TestTrue(TEXT("Armor catalog is populated"), Armor.Num() >= 10);
+    TestTrue(TEXT("Ammo catalog is populated"), Ammo.Num() >= 12);
+    TestTrue(TEXT("Attachment catalog is populated"), Attachments.Num() >= 6);
+
+    UFrontierEquipmentComponent* Equipment = NewObject<UFrontierEquipmentComponent>();
+    TestNotNull(TEXT("Equipment component is created"), Equipment);
+    if (!Equipment) return false;
+
+    TestTrue(TEXT("A valid vest can be equipped"), Equipment->EquipArmor(FName(TEXT("VEST_TACTICAL"))));
+    const float RemainingDamage = Equipment->ApplyArmorMitigation(50.0f, 0, false);
+    TestTrue(TEXT("Armor reduces incoming ballistic damage"), RemainingDamage > 0.0f && RemainingDamage < 50.0f);
+    TestTrue(TEXT("Vest durability is consumed"), Equipment->GetVest().CurrentDurability < Equipment->GetVest().MaximumDurability);
+    TestFalse(TEXT("Unknown armor cannot be equipped"), Equipment->EquipArmor(FName(TEXT("VEST_UNKNOWN"))));
+    TestTrue(TEXT("Backpack grants inventory slots"), Equipment->EquipGear(EFrontierGearSlot::Backpack, FName(TEXT("BAG_FIELD"))));
+    TestEqual(TEXT("Field backpack grants twelve slots"), Equipment->GetInventoryBonusSlots(), 12);
+    return true;
+}
+
 #endif

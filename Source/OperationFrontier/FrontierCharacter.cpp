@@ -2,6 +2,7 @@
 #include "FrontierHealthComponent.h"
 #include "FrontierInventoryComponent.h"
 #include "FrontierWeaponComponent.h"
+#include "FrontierLootContainer.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
@@ -41,6 +42,8 @@ void AFrontierCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
     PlayerInputComponent->BindAction(TEXT("Crouch"), IE_Released, this, &AFrontierCharacter::HandleCrouchReleased);
     PlayerInputComponent->BindAction(TEXT("Fire"), IE_Pressed, WeaponComponent, &UFrontierWeaponComponent::StartFire);
     PlayerInputComponent->BindAction(TEXT("Fire"), IE_Released, WeaponComponent, &UFrontierWeaponComponent::StopFire);
+    PlayerInputComponent->BindAction(TEXT("Reload"), IE_Pressed, this, &AFrontierCharacter::HandleReload);
+    PlayerInputComponent->BindAction(TEXT("Interact"), IE_Pressed, this, &AFrontierCharacter::HandleInteract);
 }
 
 void AFrontierCharacter::MoveForward(float Value)
@@ -59,3 +62,32 @@ void AFrontierCharacter::StartSprint() { GetCharacterMovement()->MaxWalkSpeed = 
 void AFrontierCharacter::StopSprint() { GetCharacterMovement()->MaxWalkSpeed = WalkSpeed; }
 void AFrontierCharacter::HandleCrouchPressed() { Crouch(); }
 void AFrontierCharacter::HandleCrouchReleased() { UnCrouch(); }
+
+void AFrontierCharacter::HandleReload()
+{
+    if (WeaponComponent)
+    {
+        WeaponComponent->Reload();
+    }
+}
+
+void AFrontierCharacter::HandleInteract()
+{
+    if (!FirstPersonCamera || !GetWorld())
+    {
+        return;
+    }
+
+    const FVector Start = FirstPersonCamera->GetComponentLocation();
+    const FVector End = Start + FirstPersonCamera->GetForwardVector() * 250.0f;
+    FHitResult Hit;
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(FrontierInteractTrace), false, this);
+
+    if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
+    {
+        if (AFrontierLootContainer* Container = Cast<AFrontierLootContainer>(Hit.GetActor()))
+        {
+            Container->TryLoot(this);
+        }
+    }
+}

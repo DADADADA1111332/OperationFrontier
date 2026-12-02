@@ -32,7 +32,7 @@ int32 UFrontierInventoryComponent::AddItem(FName ItemId, int32 Quantity, int32 M
         }
     }
 
-    while (Remaining > 0 && Items.Num() < SlotCapacity)
+    while (Remaining > 0 && Items.Num() < GetCapacity())
     {
         FFrontierInventoryEntry NewEntry;
         NewEntry.ItemId = ItemId;

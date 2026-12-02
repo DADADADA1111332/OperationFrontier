@@ -75,6 +75,16 @@ FName UFrontierEquipmentComponent::GetEquippedGear(EFrontierGearSlot Slot) const
     }
 }
 
+float UFrontierEquipmentComponent::RepairArmor(bool bHelmet, float RepairAmount)
+{
+    if (RepairAmount <= 0.0f) return 0.0f;
+    FFrontierArmorState& State = bHelmet ? Helmet : Vest;
+    if (State.ItemId.IsNone() || State.MaximumDurability <= 0.0f) return 0.0f;
+    const float Previous = State.CurrentDurability;
+    State.CurrentDurability = FMath::Clamp(State.CurrentDurability + RepairAmount, 0.0f, State.MaximumDurability);
+    return State.CurrentDurability - Previous;
+}
+
 float UFrontierEquipmentComponent::ApplyArmorMitigation(float IncomingDamage, int32 ArmorPenetration, bool bHeadshot)
 {
     if (IncomingDamage <= 0.0f)

@@ -6,12 +6,8 @@ public class OperationFrontier : ModuleRules
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new string[]
         {
-            "Core",
-            "CoreUObject",
-            "Engine",
-            "InputCore",
-            "AIModule",
-            "NavigationSystem"
+            "Core", "CoreUObject", "Engine", "InputCore",
+            "AIModule", "NavigationSystem", "UMG"
         });
     }
 }

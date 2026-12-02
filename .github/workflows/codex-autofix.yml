@@ -68,8 +68,12 @@ jobs:
         id: agent
         shell: pwsh
         run: |
-          $agent = Get-Command alphacode -ErrorAction SilentlyContinue
-          if (-not $agent) {
+          $alpha = Join-Path $env:LOCALAPPDATA "Programs\\alphacode\\bin\\alphacode.exe"
+          if (-not (Test-Path $alpha)) {
+            $agent = Get-Command alphacode -ErrorAction SilentlyContinue
+            if ($agent) { $alpha = $agent.Source }
+          }
+          if (-not (Test-Path $alpha)) {
             "AlphaCode is not installed on this Windows runner. Run Tools/install_alphacode.ps1 once on the runner PC." | Out-File repair-report.md -Encoding utf8
             "available=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
             exit 0
@@ -78,9 +82,9 @@ jobs:
           @("OPENAI_API_KEY","ANTHROPIC_API_KEY","GOOGLE_API_KEY","GEMINI_API_KEY","OPENROUTER_API_KEY") | ForEach-Object {
             Remove-Item "Env:$_" -ErrorAction SilentlyContinue
           }
-          alphacode doctor
+          & $alpha doctor
           if ($LASTEXITCODE -ne 0) { throw "AlphaCode doctor failed; refusing to run repair." }
-          alphacode run --json --prompt-file repair-prompt.md 2>&1 | Out-File -FilePath alphacode-output.txt -Encoding utf8
+          & $alpha run --json --prompt-file repair-prompt.md 2>&1 | Out-File -FilePath alphacode-output.txt -Encoding utf8
           if ($LASTEXITCODE -ne 0) { throw "AlphaCode repair task failed." }
           "available=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 

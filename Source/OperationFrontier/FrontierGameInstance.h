@@ -13,6 +13,12 @@ class OPERATIONFRONTIER_API UFrontierGameInstance : public UGameInstance
 public:
     virtual void Init() override;
 
+    UFUNCTION(BlueprintPure, Category="Economy") int32 GetCredits() const { return Credits; }
+    UFUNCTION(BlueprintCallable, Category="Economy") bool BuyItem(FName ItemId, int32 Quantity);
+    UFUNCTION(BlueprintCallable, Category="Crafting") bool CraftItem(FName ItemId, int32 Quantity);
+    UFUNCTION(BlueprintPure, Category="Economy") int32 GetItemPrice(FName ItemId) const;
+    UFUNCTION(BlueprintCallable, Category="Economy") bool AddCredits(int32 Amount);
+
     UFUNCTION(BlueprintCallable, Category="Stash")
     void DepositItems(const TArray<FFrontierInventoryEntry>& Items);
 
@@ -38,7 +44,7 @@ private:
     TArray<FFrontierInventoryEntry> StashItems;
 
     UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Stash", meta=(AllowPrivateAccess="true"))
-    int32 SuccessfulExtractions = 0;
+    int32 SuccessfulExtractions = 0;\n\n    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Economy", meta=(AllowPrivateAccess="true"))\n    int32 Credits = 5000;
 
     static const FString SaveSlotName;
 };

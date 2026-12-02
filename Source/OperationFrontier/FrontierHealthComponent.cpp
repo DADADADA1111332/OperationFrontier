@@ -38,6 +38,12 @@ float UFrontierHealthComponent::GetMovementPenalty() const
     const float LegSeverity = FMath::Max(GetInjurySeverity(EFrontierBodyPart::LeftLeg), GetInjurySeverity(EFrontierBodyPart::RightLeg));
     return FMath::Clamp(LegSeverity / 200.0f, 0.0f, 0.45f);
 }
+
+float UFrontierHealthComponent::GetAimPenalty() const
+{
+    const float ArmSeverity = FMath::Max(GetInjurySeverity(EFrontierBodyPart::LeftArm), GetInjurySeverity(EFrontierBodyPart::RightArm));
+    return FMath::Clamp(ArmSeverity / 100.0f, 0.0f, 1.0f);
+}
 void UFrontierHealthComponent::AddInjury(EFrontierBodyPart Part, float Damage, bool bHeadshot)
 {
     FFrontierBodyInjury& Injury = GetInjuryRef(Part);
@@ -118,10 +124,10 @@ float UFrontierHealthComponent::ApplyBallisticDamage(float DamageAmount, int32 A
     const FString Bone = HitBone.ToString().ToLower();
     EFrontierBodyPart Part = EFrontierBodyPart::Torso;
     if (Bone.Contains(TEXT("head")) || bHeadshot) Part = EFrontierBodyPart::Head;
-    else if (Bone.Contains(TEXT("arm_l")) || Bone.Contains(TEXT("hand_l"))) Part = EFrontierBodyPart::LeftArm;
-    else if (Bone.Contains(TEXT("arm_r")) || Bone.Contains(TEXT("hand_r"))) Part = EFrontierBodyPart::RightArm;
-    else if (Bone.Contains(TEXT("leg_l")) || Bone.Contains(TEXT("foot_l"))) Part = EFrontierBodyPart::LeftLeg;
-    else if (Bone.Contains(TEXT("leg_r")) || Bone.Contains(TEXT("foot_r"))) Part = EFrontierBodyPart::RightLeg;
+    else if (Bone.Contains(TEXT("arm_l")) || Bone.Contains(TEXT("hand_l")) || Bone.Contains(TEXT("upperarm_l")) || Bone.Contains(TEXT("lowerarm_l"))) Part = EFrontierBodyPart::LeftArm;
+    else if (Bone.Contains(TEXT("arm_r")) || Bone.Contains(TEXT("hand_r")) || Bone.Contains(TEXT("upperarm_r")) || Bone.Contains(TEXT("lowerarm_r"))) Part = EFrontierBodyPart::RightArm;
+    else if (Bone.Contains(TEXT("leg_l")) || Bone.Contains(TEXT("foot_l")) || Bone.Contains(TEXT("thigh_l")) || Bone.Contains(TEXT("calf_l"))) Part = EFrontierBodyPart::LeftLeg;
+    else if (Bone.Contains(TEXT("leg_r")) || Bone.Contains(TEXT("foot_r")) || Bone.Contains(TEXT("thigh_r")) || Bone.Contains(TEXT("calf_r"))) Part = EFrontierBodyPart::RightLeg;
     AddInjury(Part, FinalDamage, bHeadshot);
     return ApplyDamage(FinalDamage);
 }

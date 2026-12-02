@@ -30,8 +30,8 @@ void AFrontierCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ACharacter::StopJumping);
     PlayerInputComponent->BindAction(TEXT("Sprint"), IE_Pressed, this, &AFrontierCharacter::StartSprint);
     PlayerInputComponent->BindAction(TEXT("Sprint"), IE_Released, this, &AFrontierCharacter::StopSprint);
-    PlayerInputComponent->BindAction(TEXT("Crouch"), IE_Pressed, this, &ACharacter::Crouch);
-    PlayerInputComponent->BindAction(TEXT("Crouch"), IE_Released, this, &ACharacter::UnCrouch);
+    PlayerInputComponent->BindAction(TEXT("Crouch"), IE_Pressed, this, &AFrontierCharacter::HandleCrouchPressed);
+    PlayerInputComponent->BindAction(TEXT("Crouch"), IE_Released, this, &AFrontierCharacter::HandleCrouchReleased);
 }
 
 void AFrontierCharacter::MoveForward(float Value)
@@ -48,3 +48,5 @@ void AFrontierCharacter::Turn(float Value) { AddControllerYawInput(Value); }
 void AFrontierCharacter::LookUp(float Value) { AddControllerPitchInput(Value); }
 void AFrontierCharacter::StartSprint() { GetCharacterMovement()->MaxWalkSpeed = SprintSpeed; }
 void AFrontierCharacter::StopSprint() { GetCharacterMovement()->MaxWalkSpeed = WalkSpeed; }
+void AFrontierCharacter::HandleCrouchPressed() { Crouch(); }
+void AFrontierCharacter::HandleCrouchReleased() { UnCrouch(); }

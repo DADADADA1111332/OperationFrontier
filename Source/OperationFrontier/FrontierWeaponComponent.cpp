@@ -5,6 +5,7 @@
 #include "FrontierHealthComponent.h"
 #include "FrontierEquipmentCatalog.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "TimerManager.h"
 
 UFrontierWeaponComponent::UFrontierWeaponComponent()

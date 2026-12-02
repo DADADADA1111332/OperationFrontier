@@ -58,7 +58,9 @@ void UFrontierHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
     {
         const float Health = Player->GetHealthComponent()->GetHealth();
         const float MaxHealth = Player->GetHealthComponent()->GetMaximumHealth();
-        StatusText->SetText(FText::FromString(FString::Printf(TEXT("OPERATION: FRONTIER  |  HEALTH %.0f / %.0f"), Health, MaxHealth)));
+        StatusText->SetText(Health <= 0.0f
+            ? FText::FromString(TEXT("OPERATOR DOWN - PRESS ENTER TO REDEPLOY"))
+            : FText::FromString(FString::Printf(TEXT("OPERATION: FRONTIER  |  HEALTH %.0f / %.0f"), Health, MaxHealth)));
     }
 
     if (AmmoText && Player->GetWeaponComponent())

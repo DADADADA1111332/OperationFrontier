@@ -14,6 +14,12 @@ class OPERATIONFRONTIER_API AFrontierCharacter : public ACharacter
     GENERATED_BODY()
 public:
     AFrontierCharacter();
+    UFUNCTION(BlueprintPure, Category="Gameplay")
+    UFrontierHealthComponent* GetHealthComponent() const { return HealthComponent; }
+    UFUNCTION(BlueprintPure, Category="Gameplay")
+    UFrontierInventoryComponent* GetInventoryComponent() const { return InventoryComponent; }
+    UFUNCTION(BlueprintPure, Category="Gameplay")
+    UFrontierWeaponComponent* GetWeaponComponent() const { return WeaponComponent; }
 
 protected:
     virtual void BeginPlay() override;
@@ -35,19 +41,14 @@ protected:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
     TObjectPtr<UCameraComponent> FirstPersonCamera;
-
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Gameplay")
     TObjectPtr<UFrontierHealthComponent> HealthComponent;
-
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Gameplay")
     TObjectPtr<UFrontierInventoryComponent> InventoryComponent;
-
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Gameplay")
     TObjectPtr<UFrontierWeaponComponent> WeaponComponent;
-
     UPROPERTY(EditDefaultsOnly, Category="Movement")
     float WalkSpeed = 360.0f;
-
     UPROPERTY(EditDefaultsOnly, Category="Movement")
     float SprintSpeed = 620.0f;
 };

@@ -19,7 +19,7 @@ public:
     UFUNCTION(BlueprintPure, Category="Gameplay")
     UFrontierInventoryComponent* GetInventoryComponent() const { return InventoryComponent; }
     UFUNCTION(BlueprintPure, Category="Gameplay")
-    UFrontierWeaponComponent* GetWeaponComponent() const { return WeaponComponent; }
+    UFrontierWeaponComponent* GetWeaponComponent() const { return WeaponComponent; }\n    UFUNCTION(BlueprintPure, Category="Camera")\n    UCameraComponent* GetFirstPersonCameraComponent() const { return FirstPersonCamera; }
 
 protected:
     virtual void BeginPlay() override;

@@ -4,6 +4,9 @@
 #include "FrontierCharacter.generated.h"
 
 class UCameraComponent;
+class UFrontierHealthComponent;
+class UFrontierInventoryComponent;
+class UFrontierWeaponComponent;
 
 UCLASS()
 class OPERATIONFRONTIER_API AFrontierCharacter : public ACharacter
@@ -25,6 +28,15 @@ protected:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
     TObjectPtr<UCameraComponent> FirstPersonCamera;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Gameplay")
+    TObjectPtr<UFrontierHealthComponent> HealthComponent;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Gameplay")
+    TObjectPtr<UFrontierInventoryComponent> InventoryComponent;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Gameplay")
+    TObjectPtr<UFrontierWeaponComponent> WeaponComponent;
 
     UPROPERTY(EditDefaultsOnly, Category="Movement")
     float WalkSpeed = 360.0f;

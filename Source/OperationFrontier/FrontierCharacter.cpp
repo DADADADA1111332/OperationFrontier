@@ -51,8 +51,8 @@ void AFrontierCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
     PlayerInputComponent->BindAction(TEXT("Sprint"), IE_Released, this, &AFrontierCharacter::StopSprint);
     PlayerInputComponent->BindAction(TEXT("Crouch"), IE_Pressed, this, &AFrontierCharacter::HandleCrouchPressed);
     PlayerInputComponent->BindAction(TEXT("Crouch"), IE_Released, this, &AFrontierCharacter::HandleCrouchReleased);
-    PlayerInputComponent->BindAction(TEXT("Fire"), IE_Pressed, WeaponComponent, &UFrontierWeaponComponent::StartFire);
-    PlayerInputComponent->BindAction(TEXT("Fire"), IE_Released, WeaponComponent, &UFrontierWeaponComponent::StopFire);
+    PlayerInputComponent->BindAction(TEXT("Fire"), IE_Pressed, WeaponComponent.Get(), &UFrontierWeaponComponent::StartFire);
+    PlayerInputComponent->BindAction(TEXT("Fire"), IE_Released, WeaponComponent.Get(), &UFrontierWeaponComponent::StopFire);
     PlayerInputComponent->BindAction(TEXT("Reload"), IE_Pressed, this, &AFrontierCharacter::HandleReload);
     PlayerInputComponent->BindAction(TEXT("Interact"), IE_Pressed, this, &AFrontierCharacter::HandleInteract);
 }

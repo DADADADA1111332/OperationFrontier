@@ -86,4 +86,34 @@ bool FFrontierEquipmentCatalogTest::RunTest(const FString& Parameters)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+    FFrontierBodyInjuryTest,
+    "OperationFrontier.Health.BodyInjuryAndMedicalTreatment",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FFrontierBodyInjuryTest::RunTest(const FString& Parameters)
+{
+    UFrontierHealthComponent* Health = NewObject<UFrontierHealthComponent>();
+    TestNotNull(TEXT("Health component is created"), Health);
+    if (!Health) return false;
+
+    Health->ApplyBallisticDamage(40.0f, 0, false, FName(TEXT("upperarm_l")));
+    TestTrue(TEXT("Left arm bone hit creates arm injury"),
+        Health->GetInjurySeverity(EFrontierBodyPart::LeftArm) > 0.0f);
+    TestTrue(TEXT("Arm injury increases aiming penalty"), Health->GetAimPenalty() > 0.0f);
+    TestTrue(TEXT("Severe arm injury causes bleeding"), Health->HasBleeding());
+    TestTrue(TEXT("Bandage stops bleeding"), Health->TreatWithBandage());
+    TestFalse(TEXT("Bleeding flag clears after bandage"), Health->HasBleeding());
+
+    Health->ApplyBallisticDamage(50.0f, 0, false, FName(TEXT("thigh_r")));
+    TestTrue(TEXT("Right leg bone hit creates leg injury"),
+        Health->GetInjurySeverity(EFrontierBodyPart::RightLeg) > 0.0f);
+    TestTrue(TEXT("Leg injury reduces movement speed"), Health->GetMovementPenalty() > 0.0f);
+    const float BeforeSplint = Health->GetInjurySeverity(EFrontierBodyPart::RightLeg);
+    TestTrue(TEXT("Splint treats limb injuries"), Health->TreatWithSplint());
+    TestTrue(TEXT("Splint reduces leg injury severity"),
+        Health->GetInjurySeverity(EFrontierBodyPart::RightLeg) < BeforeSplint);
+    return true;
+}
+
 #endif

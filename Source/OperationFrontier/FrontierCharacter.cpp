@@ -172,7 +172,7 @@ void AFrontierCharacter::HandleUseMedkit()
 {
     if (bIsDead || !HealthComponent || !InventoryComponent || !HealthComponent->IsAlive()) return;
     if (HealthComponent->GetHealth() >= HealthComponent->GetMaximumHealth()) return;
-    constexpr FName MedkitItemId(TEXT("MEDKIT"));
+    const FName MedkitItemId(TEXT("MEDKIT"));
     if (InventoryComponent->GetItemCount(MedkitItemId) <= 0) return;
     const float Restored = HealthComponent->Heal(45.0f);
     if (Restored > 0.0f) InventoryComponent->RemoveItem(MedkitItemId, 1);

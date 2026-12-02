@@ -9,7 +9,7 @@ jobs:
     # Generic labels avoid requiring a custom label rename; set UE_5_8_ROOT on the runner.
     runs-on: [self-hosted, Windows, X64]
     env:
-      UE_5_8_ROOT: 'E:\\Epic Games\\UE_5.8'
+      UE_5_8_ROOT: 'E:\Epic Games\UE_5.8'
     steps:
       - name: Checkout
         uses: actions/checkout@v4

@@ -1,0 +1,43 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "FrontierExtractionZone.generated.h"
+
+class UBoxComponent;
+class USceneComponent;
+
+UCLASS()
+class OPERATIONFRONTIER_API AFrontierExtractionZone : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    AFrontierExtractionZone();
+
+protected:
+    virtual void BeginPlay() override;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Extraction")
+    TObjectPtr<USceneComponent> SceneRoot;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Extraction")
+    TObjectPtr<UBoxComponent> Trigger;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Extraction", meta=(ClampMin="1.0"))
+    float ExtractionDuration = 10.0f;
+
+private:
+    UFUNCTION()
+    void HandleBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
+        UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
+
+    UFUNCTION()
+    void HandleEndOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
+        UPrimitiveComponent* OtherComp, int32 OtherBodyIndex);
+
+    void FinishExtraction();
+
+    FTimerHandle ExtractionTimerHandle;
+    TWeakObjectPtr<AActor> ExtractingActor;
+};

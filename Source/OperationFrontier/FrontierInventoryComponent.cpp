@@ -1,12 +1,15 @@
 #include "FrontierInventoryComponent.h"
+#include "Net/UnrealNetwork.h"
 
 UFrontierInventoryComponent::UFrontierInventoryComponent()
 {
     PrimaryComponentTick.bCanEverTick = false;
+    SetIsReplicatedByDefault(true);
 }
 
 int32 UFrontierInventoryComponent::AddItem(FName ItemId, int32 Quantity, int32 MaxStack)
 {
+    if (GetOwner() && !GetOwner()->HasAuthority()) return FMath::Max(0, Quantity);
     if (ItemId.IsNone() || Quantity <= 0 || MaxStack <= 0)
     {
         return Quantity > 0 ? Quantity : 0;
@@ -47,6 +50,7 @@ int32 UFrontierInventoryComponent::AddItem(FName ItemId, int32 Quantity, int32 M
 
 bool UFrontierInventoryComponent::RemoveItem(FName ItemId, int32 Quantity)
 {
+    if (GetOwner() && !GetOwner()->HasAuthority()) return false;
     if (ItemId.IsNone() || Quantity <= 0 || GetItemCount(ItemId) < Quantity)
     {
         return false;
@@ -87,7 +91,20 @@ int32 UFrontierInventoryComponent::GetItemCount(FName ItemId) const
     return Total;
 }
 
+void UFrontierInventoryComponent::SetBonusCapacity(int32 NewBonusCapacity)
+{
+    if (!GetOwner() || GetOwner()->HasAuthority()) BonusCapacity = FMath::Max(0, NewBonusCapacity);
+}
+
+void UFrontierInventoryComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(UFrontierInventoryComponent, BonusCapacity);
+    DOREPLIFETIME(UFrontierInventoryComponent, Items);
+}
+
 void UFrontierInventoryComponent::ClearInventory()
 {
+    if (GetOwner() && !GetOwner()->HasAuthority()) return;
     Items.Empty();
 }

@@ -6,22 +6,37 @@
 #include "FrontierEquipmentCatalog.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Net/UnrealNetwork.h"
 #include "TimerManager.h"
 
 UFrontierWeaponComponent::UFrontierWeaponComponent()
 {
     PrimaryComponentTick.bCanEverTick = false;
+    SetIsReplicatedByDefault(true);
 }
 
 void UFrontierWeaponComponent::BeginPlay()
 {
     Super::BeginPlay();
-    EquipWeaponById(CurrentWeaponId);
-    SetAmmoType(CurrentAmmoId);
+    if (GetOwner() && GetOwner()->HasAuthority())
+    {
+        EquipWeaponById(CurrentWeaponId);
+        SetAmmoType(CurrentAmmoId);
+    }
+}
+
+void UFrontierWeaponComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(UFrontierWeaponComponent, CurrentWeaponId);
+    DOREPLIFETIME(UFrontierWeaponComponent, CurrentAmmoId);
+    DOREPLIFETIME(UFrontierWeaponComponent, MagazineAmmo);
+    DOREPLIFETIME(UFrontierWeaponComponent, ReserveAmmo);
 }
 
 bool UFrontierWeaponComponent::EquipWeaponById(FName WeaponId)
 {
+    if (!GetOwner() || !GetOwner()->HasAuthority()) return false;
     FFrontierWeaponDefinition Definition;
     if (!UFrontierEquipmentCatalog::FindWeapon(WeaponId, Definition)) return false;
     StopFire();
@@ -54,6 +69,7 @@ bool UFrontierWeaponComponent::EquipWeaponById(FName WeaponId)
 
 bool UFrontierWeaponComponent::SetAmmoType(FName AmmoId)
 {
+    if (!GetOwner() || !GetOwner()->HasAuthority()) return false;
     for (const FFrontierAmmoDefinition& Ammo : UFrontierEquipmentCatalog::GetAmmo())
     {
         if (Ammo.Id == AmmoId && Ammo.Caliber == CurrentCaliber)
@@ -70,6 +86,7 @@ bool UFrontierWeaponComponent::SetAmmoType(FName AmmoId)
 
 bool UFrontierWeaponComponent::InstallAttachment(FName AttachmentId)
 {
+    if (!GetOwner() || !GetOwner()->HasAuthority()) return false;
     for (const FFrontierAttachmentDefinition& Attachment : UFrontierEquipmentCatalog::GetAttachments())
     {
         if (Attachment.Id == AttachmentId && (Attachment.CompatibleWeaponClass == FName(TEXT("Any")) || Attachment.CompatibleWeaponClass == CurrentWeaponId))
@@ -83,20 +100,32 @@ bool UFrontierWeaponComponent::InstallAttachment(FName AttachmentId)
 
 void UFrontierWeaponComponent::StartFire()
 {
-    if (bWantsToFire)
+    if (!GetOwner()) return;
+    if (!GetOwner()->HasAuthority())
     {
+        ServerStartFire();
         return;
     }
 
+    if (bWantsToFire) return;
     bWantsToFire = true;
-    if (!bIsReloading)
-    {
-        FireShot();
-    }
+    if (!bIsReloading) FireShot();
+}
+
+void UFrontierWeaponComponent::ServerStartFire_Implementation()
+{
+    StartFire();
 }
 
 void UFrontierWeaponComponent::StopFire()
 {
+    if (!GetOwner()) return;
+    if (!GetOwner()->HasAuthority())
+    {
+        ServerStopFire();
+        return;
+    }
+
     bWantsToFire = false;
     if (UWorld* World = GetWorld())
     {
@@ -104,14 +133,22 @@ void UFrontierWeaponComponent::StopFire()
     }
 }
 
+void UFrontierWeaponComponent::ServerStopFire_Implementation()
+{
+    StopFire();
+}
+
 void UFrontierWeaponComponent::FireShot()
 {
+    if (!GetOwner() || !GetOwner()->HasAuthority())
+    {
+        StopFire();
+        return;
+    }
+
     if (!bWantsToFire || bIsReloading || MagazineAmmo <= 0)
     {
-        if (MagazineAmmo <= 0)
-        {
-            Reload();
-        }
+        if (MagazineAmmo <= 0) Reload();
         return;
     }
 
@@ -132,43 +169,24 @@ void UFrontierWeaponComponent::FireShot()
     --MagazineAmmo;
 
     const FVector Start = Camera->GetComponentLocation();
-
-    // Movement-friendly accuracy: walking remains highly accurate without a stop-to-fire penalty.
-    // Sprinting and being airborne add a modest, controllable spread rather than disabling accurate fire.
     float SpreadDegrees = 0.12f;
     if (OwnerCharacter->GetCharacterMovement())
     {
         const UCharacterMovementComponent* Movement = OwnerCharacter->GetCharacterMovement();
         const float Speed2D = OwnerCharacter->GetVelocity().Size2D();
-        if (Movement->IsFalling())
-        {
-            SpreadDegrees = 0.90f;
-        }
-        else if (OwnerCharacter->bIsCrouched)
-        {
-            SpreadDegrees = 0.06f;
-        }
-        else if (Speed2D > Movement->MaxWalkSpeed * 1.15f)
-        {
-            SpreadDegrees = 0.55f;
-        }
-        else if (Speed2D > 15.0f)
-        {
-            SpreadDegrees = 0.18f;
-        }
+        if (Movement->IsFalling()) SpreadDegrees = 0.90f;
+        else if (OwnerCharacter->bIsCrouched) SpreadDegrees = 0.06f;
+        else if (Speed2D > Movement->MaxWalkSpeed * 1.15f) SpreadDegrees = 0.55f;
+        else if (Speed2D > 15.0f) SpreadDegrees = 0.18f;
     }
 
     if (UFrontierHealthComponent* OwnHealth = OwnerCharacter->FindComponentByClass<UFrontierHealthComponent>())
     {
-        // Arm injuries make weapon control progressively less stable, up to +1.5 degrees.
         SpreadDegrees += OwnHealth->GetAimPenalty() * 1.5f;
     }
 
-    const FVector ShotDirection = FMath::VRandCone(
-        Camera->GetForwardVector(),
-        FMath::DegreesToRadians(SpreadDegrees));
+    const FVector ShotDirection = FMath::VRandCone(Camera->GetForwardVector(), FMath::DegreesToRadians(SpreadDegrees));
     const FVector End = Start + ShotDirection * Range;
-
     FCollisionQueryParams Params(SCENE_QUERY_STAT(FrontierWeaponTrace), true, OwnerCharacter);
     FHitResult Hit;
     if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
@@ -196,11 +214,14 @@ void UFrontierWeaponComponent::FireShot()
 
 void UFrontierWeaponComponent::Reload()
 {
-    if (bIsReloading || MagazineAmmo >= MagazineCapacity || ReserveAmmo <= 0)
+    if (!GetOwner()) return;
+    if (!GetOwner()->HasAuthority())
     {
+        ServerReload();
         return;
     }
 
+    if (bIsReloading || MagazineAmmo >= MagazineCapacity || ReserveAmmo <= 0) return;
     bIsReloading = true;
     if (UWorld* World = GetWorld())
     {
@@ -209,16 +230,18 @@ void UFrontierWeaponComponent::Reload()
     }
 }
 
+void UFrontierWeaponComponent::ServerReload_Implementation()
+{
+    Reload();
+}
+
 void UFrontierWeaponComponent::FinishReload()
 {
+    if (!GetOwner() || !GetOwner()->HasAuthority()) return;
     const int32 Needed = MagazineCapacity - MagazineAmmo;
     const int32 Loaded = FMath::Min(Needed, ReserveAmmo);
     MagazineAmmo += Loaded;
     ReserveAmmo -= Loaded;
     bIsReloading = false;
-
-    if (bWantsToFire)
-    {
-        FireShot();
-    }
+    if (bWantsToFire) FireShot();
 }

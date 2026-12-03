@@ -71,11 +71,41 @@ if lobby_mode_cpp.exists():
     require("DefaultPawnClass = nullptr" in lobby_mode_text,
             "Lobby GameMode must not spawn a combat pawn")
 
+health_cpp = ROOT / "Source/OperationFrontier/FrontierHealthComponent.cpp"
+if health_cpp.exists():
+    health_source = health_cpp.read_text(encoding="utf-8")
+    require("SetIsReplicatedByDefault(true)" in health_source,
+            "Health component must replicate")
+    require("DOREPLIFETIME(UFrontierHealthComponent, CurrentHealth)" in health_source,
+            "Player health replication is missing")
+
+inventory_cpp = ROOT / "Source/OperationFrontier/FrontierInventoryComponent.cpp"
+if inventory_cpp.exists():
+    inventory_source = inventory_cpp.read_text(encoding="utf-8")
+    require("SetIsReplicatedByDefault(true)" in inventory_source,
+            "Inventory component must replicate")
+    require("DOREPLIFETIME(UFrontierInventoryComponent, Items)" in inventory_source,
+            "Inventory item replication is missing")
+
+loot_cpp = ROOT / "Source/OperationFrontier/FrontierLootContainer.cpp"
+if loot_cpp.exists():
+    loot_source = loot_cpp.read_text(encoding="utf-8")
+    require("bReplicates = true" in loot_source and "if (!HasAuthority()) return false" in loot_source,
+            "Loot containers must replicate and only mutate on the server")
+
+extraction_cpp = ROOT / "Source/OperationFrontier/FrontierExtractionZone.cpp"
+if extraction_cpp.exists():
+    extraction_source = extraction_cpp.read_text(encoding="utf-8")
+    require("TWeakObjectPtr<AActor>" in extraction_source and "CompleteExtraction(Character)" in extraction_source,
+            "Extraction must track and settle the actor who actually extracted")
+
 front_end_cpp = ROOT / "Source/OperationFrontier/FrontierFrontEndWidget.cpp"
 if front_end_cpp.exists():
     front_end_text = front_end_cpp.read_text(encoding="utf-8")
     require("L_FrontierIndustrial" in front_end_text,
             "Front-end deploy action must open Frontier Industrial")
+    require("L_FrontierLobby" in front_end_text or "HandleQuitClicked" in front_end_text,
+            "Front-end menu actions are incomplete")
 
 game_mode_header = ROOT / "Source/OperationFrontier/FrontierGameMode.h"
 if game_mode_header.exists():

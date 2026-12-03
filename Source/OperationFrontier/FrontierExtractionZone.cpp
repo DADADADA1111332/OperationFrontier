@@ -10,6 +10,8 @@
 AFrontierExtractionZone::AFrontierExtractionZone()
 {
     PrimaryActorTick.bCanEverTick = false;
+    bReplicates = true;
+
     SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
     SetRootComponent(SceneRoot);
 
@@ -19,17 +21,21 @@ AFrontierExtractionZone::AFrontierExtractionZone()
     Trigger->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
     Trigger->SetCollisionResponseToAllChannels(ECR_Ignore);
     Trigger->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
+    Trigger->SetGenerateOverlapEvents(true);
 }
 
 bool AFrontierExtractionZone::IsExtractingActor(const AActor* Actor) const
 {
-    return IsValid(Actor) && ExtractingActor.Get() == Actor && GetWorld() &&
-        GetWorld()->GetTimerManager().IsTimerActive(ExtractionTimerHandle);
+    if (!IsValid(Actor) || !GetWorld()) return false;
+    const FTimerHandle* Handle = ExtractionTimers.Find(TWeakObjectPtr<AActor>(const_cast<AActor*>(Actor)));
+    return Handle && GetWorld()->GetTimerManager().IsTimerActive(*Handle);
 }
 
-float AFrontierExtractionZone::GetRemainingExtractionTime() const
+float AFrontierExtractionZone::GetRemainingExtractionTime(const AActor* Actor) const
 {
-    return GetWorld() ? GetWorld()->GetTimerManager().GetTimerRemaining(ExtractionTimerHandle) : 0.0f;
+    if (!IsValid(Actor) || !GetWorld()) return 0.0f;
+    const FTimerHandle* Handle = ExtractionTimers.Find(TWeakObjectPtr<AActor>(const_cast<AActor*>(Actor)));
+    return Handle ? GetWorld()->GetTimerManager().GetTimerRemaining(*Handle) : 0.0f;
 }
 
 void AFrontierExtractionZone::BeginPlay()
@@ -42,36 +48,45 @@ void AFrontierExtractionZone::BeginPlay()
 void AFrontierExtractionZone::HandleBeginOverlap(UPrimitiveComponent*, AActor* OtherActor,
     UPrimitiveComponent*, int32, bool, const FHitResult&)
 {
-    if (!Cast<AFrontierCharacter>(OtherActor) || ExtractingActor.IsValid())
+    if (!HasAuthority() || !Cast<AFrontierCharacter>(OtherActor))
     {
         return;
     }
 
-    ExtractingActor = OtherActor;
-    GetWorld()->GetTimerManager().SetTimer(ExtractionTimerHandle, this,
-        &AFrontierExtractionZone::FinishExtraction, ExtractionDuration, false);
+    const TWeakObjectPtr<AActor> Key(OtherActor);
+    if (ExtractionTimers.Contains(Key))
+    {
+        return;
+    }
+
+    FTimerHandle Handle;
+    FTimerDelegate FinishDelegate = FTimerDelegate::CreateUObject(
+        this, &AFrontierExtractionZone::FinishExtraction, Key);
+    GetWorld()->GetTimerManager().SetTimer(Handle, FinishDelegate, ExtractionDuration, false);
+    ExtractionTimers.Add(Key, Handle);
 }
 
 void AFrontierExtractionZone::HandleEndOverlap(UPrimitiveComponent*, AActor* OtherActor,
     UPrimitiveComponent*, int32)
 {
-    if (ExtractingActor.Get() == OtherActor)
+    if (!HasAuthority() || !IsValid(OtherActor)) return;
+
+    const TWeakObjectPtr<AActor> Key(OtherActor);
+    if (FTimerHandle* Handle = ExtractionTimers.Find(Key))
     {
-        GetWorld()->GetTimerManager().ClearTimer(ExtractionTimerHandle);
-        ExtractingActor.Reset();
+        GetWorld()->GetTimerManager().ClearTimer(*Handle);
+        ExtractionTimers.Remove(Key);
     }
 }
 
-void AFrontierExtractionZone::FinishExtraction()
+void AFrontierExtractionZone::FinishExtraction(TWeakObjectPtr<AActor> ExtractingActor)
 {
-    if (!ExtractingActor.IsValid())
-    {
-        return;
-    }
+    AFrontierCharacter* Character = Cast<AFrontierCharacter>(ExtractingActor.Get());
+    if (!HasAuthority() || !IsValid(Character)) return;
 
     if (AFrontierGameMode* GameMode = GetWorld()->GetAuthGameMode<AFrontierGameMode>())
     {
-        GameMode->CompleteExtraction();
+        GameMode->CompleteExtraction(Character);
     }
-    ExtractingActor.Reset();
+    ExtractionTimers.Remove(ExtractingActor);
 }

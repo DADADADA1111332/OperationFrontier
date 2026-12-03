@@ -3,10 +3,12 @@
 #include "Components/BoxComponent.h"
 #include "Components/SceneComponent.h"
 #include "FrontierInventoryComponent.h"
+#include "Net/UnrealNetwork.h"
 
 AFrontierLootContainer::AFrontierLootContainer()
 {
     PrimaryActorTick.bCanEverTick = false;
+    bReplicates = true;
 
     SceneRoot = CreateDefaultSubobject<USceneComponent>(TEXT("SceneRoot"));
     SetRootComponent(SceneRoot);
@@ -20,8 +22,16 @@ AFrontierLootContainer::AFrontierLootContainer()
     InteractionArea->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 }
 
+void AFrontierLootContainer::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(AFrontierLootContainer, ItemId);
+    DOREPLIFETIME(AFrontierLootContainer, RemainingQuantity);
+}
+
 bool AFrontierLootContainer::TryLoot(AActor* LootingActor)
 {
+    if (!HasAuthority()) return false;
     if (!IsValid(LootingActor) || ItemId.IsNone() || RemainingQuantity <= 0)
     {
         return false;

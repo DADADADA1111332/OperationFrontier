@@ -6,6 +6,8 @@
 
 class UButton;
 class UTextBlock;
+class UComboBoxString;
+class UEditableTextBox;
 
 /** Lightweight native front-end menu; does not depend on external art assets. */
 UCLASS()
@@ -22,6 +24,12 @@ private:
 
     UFUNCTION()
     void HandleQuitClicked();
+    UFUNCTION() void HandleBuyClicked();
+    UFUNCTION() void HandleCraftClicked();
+    UFUNCTION() void HandleItemSelectionChanged(FString SelectedItem, ESelectInfo::Type SelectionType);
+    FName GetSelectedItemId() const;
+    int32 GetRequestedQuantity() const;
+    void RefreshEconomySummary(const FText& Message = FText::GetEmpty());
 
     UPROPERTY()
     TObjectPtr<UButton> DeployButton;
@@ -31,4 +39,8 @@ private:
 
     UPROPERTY()
     TObjectPtr<UTextBlock> ProfileText;
+    UPROPERTY() TObjectPtr<UComboBoxString> EconomyItemList;
+    UPROPERTY() TObjectPtr<UEditableTextBox> QuantityInput;
+    UPROPERTY() TObjectPtr<UTextBlock> EconomyStatusText;
+    UPROPERTY() TObjectPtr<UTextBlock> StashSummaryText;
 };

@@ -7,7 +7,7 @@ public class OperationFrontier : ModuleRules
         PublicDependencyModuleNames.AddRange(new string[]
         {
             "Core", "CoreUObject", "Engine", "InputCore",
-            "AIModule", "NavigationSystem", "UMG"
+            "AIModule", "NavigationSystem", "UMG", "Slate", "SlateCore"
         });
     }
 }

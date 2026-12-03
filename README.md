@@ -17,12 +17,12 @@ Implemented in source:
 - Equipment catalog, armor/helmet durability and backpack capacity
 - Unreal automation tests for inventory, health and equipment
 - An Unreal Editor Python script to generate a simple greybox test level
-- Initial multiplayer foundation: replicated player squad index and server-side assignment into squads of up to three players
+- Initial multiplayer foundation: replicated player squad index, server-side three-player squad assignment, replicated weapon ammo, and server-authoritative fire/reload requests
 
 Multiplayer requirements and current limitations:
 - Target: at least 16 human players per map instance; three players maximum per squad
 - The new squad assignment is only a foundation. It does not yet provide sessions, matchmaking, invites, party UI, dedicated-server deployment, or a 16-player capacity/scale test
-- Weapon fire, health, inventory, loot ownership, extraction, and profile persistence still require server-authoritative RPC/replication work
+- Health-state replication, inventory/loot authority, extraction, and profile persistence still require server-authoritative RPC/replication work
 - The current extraction and local save flow is single-player-oriented and must be redesigned before multiplayer extraction can be considered safe
 
 Still planned or requiring further implementation/verification:

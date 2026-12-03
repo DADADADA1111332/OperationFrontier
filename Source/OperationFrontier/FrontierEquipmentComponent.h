@@ -45,8 +45,11 @@ public:
     UFUNCTION(BlueprintCallable, Category="Equipment")
     float ApplyArmorMitigation(float IncomingDamage, int32 ArmorPenetration, bool bHeadshot);
 
+protected:
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
 private:
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
     FFrontierArmorState Helmet;
     UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
     FFrontierArmorState Vest;

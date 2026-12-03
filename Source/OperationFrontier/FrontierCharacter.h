@@ -8,6 +8,7 @@ class UFrontierHealthComponent;
 class UFrontierInventoryComponent;
 class UFrontierWeaponComponent;
 class UFrontierEquipmentComponent;
+class AFrontierLootContainer;
 
 UCLASS()
 class OPERATIONFRONTIER_API AFrontierCharacter : public ACharacter
@@ -60,8 +61,14 @@ protected:
     void ServerUseMedicalItem(FName ItemId);
     UFUNCTION()
     void HandlePlayerDeath();
+
+    UFUNCTION()
+    void OnRep_Dead();
+
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     void UpdateMovementState(float DeltaSeconds);
 
+    UPROPERTY(ReplicatedUsing=OnRep_Dead)
     bool bIsDead = false;
     bool bIsSprinting = false;
     bool bIsCrouching = false;

@@ -22,16 +22,19 @@ public:
     int32 GetRemainingQuantity() const { return RemainingQuantity; }
 
 protected:
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Loot")
     TObjectPtr<USceneComponent> SceneRoot;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Loot")
     TObjectPtr<UBoxComponent> InteractionArea;
 
-    UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category="Loot")
+    UPROPERTY(EditInstanceOnly, Replicated, BlueprintReadOnly, Category="Loot")
     FName ItemId = FName(TEXT("SCRAP_METAL"));
 
-    UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category="Loot", meta=(ClampMin="1"))
+    UPROPERTY(EditInstanceOnly, Replicated, BlueprintReadOnly, Category="Loot", meta=(ClampMin="1"))
     int32 RemainingQuantity = 4;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Loot", meta=(ClampMin="1"))

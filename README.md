@@ -1,54 +1,57 @@
 # OPERATION: FRONTIER
 
-An original Unreal Engine 5.8 tactical extraction-shooter prototype. The current playable codebase began as a single-player prototype; multiplayer is now being introduced incrementally and is not yet a complete playable feature.
+An original Unreal Engine 5.8 tactical extraction-shooter project for Windows PC. The first playable slice is being built around Frontier Industrial and a functional front-end → deployment → combat → loot → extraction → stash → lobby loop.
 
 ## Current development status
 
-A successful CI package confirms that the current Windows Development target compiled, cooked, staged, and packaged on the configured self-hosted UE 5.8 machine. It is not a substitute for full in-game QA.
+This branch is still an in-progress gameplay blockout. A source-validation pass does not mean the generated levels have been opened and played in Unreal Editor.
 
 Implemented in source:
 - First-person movement, mouse look, jump, sprint, crouch and input bindings
-- Sprint stamina drain, delayed regeneration, exhaustion stop, and live HUD stamina readout
-- Player health/death handling and hitscan automatic fire with magazine/reload logic
-- Inventory stacking/capacity handling and partial loot pickup
-- Basic enemy line-of-sight detection, pursuit and close-range damage
-- Extraction countdown and local persistent stash / successful-extraction save data
-- Runtime HUD for health, stamina, ammunition, inventory, loot prompts and extraction countdown
-- Equipment catalog, armor/helmet durability and backpack capacity
-- Unreal automation tests for inventory, health and equipment
-- An Unreal Editor Python script to generate a simple greybox test level
-- Initial multiplayer foundation: replicated player squad index, server-side three-player squad assignment, replicated weapon ammo, and server-authoritative fire/reload requests
+- Health, six body-part injuries, bleeding treatment, hitscan fire and reload
+- Equipment catalog, armor/helmet durability, backpack capacity and inventory stacking
+- Basic enemy perception, pursuit and melee attack
+- Loot container interaction and local stash/profile save
+- HUD for health, stamina, armor, injuries, ammunition, inventory and interaction prompts
+- Native front-end menu with profile summary and a deploy action
+- Separate lobby GameMode that does not spawn a combat pawn
+- Player-specific extraction timers in extraction zones; successful local extraction commits the extracting character's inventory and returns to the lobby
+- Procedural Unreal Editor scripts for the lobby and a larger Frontier Industrial gameplay blockout
+- Initial multiplayer foundation: replicated player squad index, server-side three-player squad assignment, replicated weapon ammo and server-authoritative fire/reload requests
 
-Multiplayer requirements and current limitations:
-- Target: at least 16 human players per map instance; three players maximum per squad
-- The new squad assignment is only a foundation. It does not yet provide sessions, matchmaking, invites, party UI, dedicated-server deployment, or a 16-player capacity/scale test
-- Health-state replication, inventory/loot authority, extraction, and profile persistence still require server-authoritative RPC/replication work
-- The current extraction and local save flow is single-player-oriented and must be redesigned before multiplayer extraction can be considered safe
+Frontier Industrial blockout layout:
+- Warehouse A and B, maintenance hangar and cold storage
+- Container yard, truck lanes, perimeter walls and concrete cover
+- Fuel depot, pipe racks, loading dock, control tower, office block and checkpoint
+- Ten loot containers, eight AI guard placements, two extraction pads and a player insertion point
+- Runtime-generated navigation mesh bounds for AI pathfinding
 
-Still planned or requiring further implementation/verification:
-- Full front-end, operator selection, loadout, stash, vendor and raid-result screens
-- Mission contracts, objective tracking, progression, unlocks and economy balancing
-- Weapon handling polish: recoil patterns, sway, ADS, weapon switching, attachments with distinct behavior
-- Armor hit zones, healing/consumables, bleeding and status effects
-- Enemy ranged combat, squad behaviors, perception tuning and difficulty tiers
-- Six production maps, extraction variants, dynamic events and loot distribution
-- Original production art, animations, sound, VFX, accessibility, optimization and QA
-- Clean-machine installation and end-to-end gameplay testing
+## Known limitations — do not mistake this slice for the finished game
+
+- The map is an engine-primitive blockout, not production art. It still needs original environment meshes, materials, decals, lighting polish, sound, VFX and animation.
+- The two generated levels must be created by the UE 5.8 Editor scripts before packaging.
+- The lobby currently provides a local deploy/exit flow, not matchmaking or party invites.
+- The extraction save flow still uses a local GameInstance SaveGame profile. It is not safe as the persistent identity/storage system for a public dedicated-server multiplayer release.
+- The multiplayer branch does not yet have complete replicated health, medical actions, inventory, loot ownership, per-player persistence, reconnect, or 16-player load-test coverage.
+- AI behavior currently targets the first local player and is not yet a squad-based combat AI system.
+- The procedural map is playable greybox geometry; no claim is made that it has passed a full human playtest.
 
 ## Requirements
 
 - Windows 10/11 64-bit
-- Unreal Engine 5.8 for source development
+- Unreal Engine 5.8
 - Visual Studio 2022 with Desktop development with C++ and a compatible Windows SDK
-- Python Script Plugin enabled in the project for automated greybox generation
+- Python Script Plugin enabled in the project for automated level generation
 
 ## Build and open
 
-1. Clone or download this repository.
-2. Open `OperationFrontier.uproject` with Unreal Engine 5.8.
-3. Allow Unreal / Visual Studio to compile the C++ module.
-4. Run `Content/Python/generate_frontier_greybox.py` from the Unreal Editor if regenerating the development level.
-5. Build navigation in the generated level if required, then press Play.
+1. Clone the repository and open OperationFrontier.uproject with Unreal Engine 5.8.
+2. Compile the C++ module.
+3. Run Content/Python/generate_frontier_lobby.py in the Unreal Editor.
+4. Run Content/Python/generate_frontier_greybox.py in the Unreal Editor. It now generates L_FrontierIndustrial.
+5. Build navigation in the Industrial level if needed, save both levels, and press Play. The project startup map is the lobby.
+
+The Windows packaging workflow compiles the project, generates both levels, cooks both configured maps, packages the client and performs a startup smoke test. That smoke test is not a substitute for entering the map and testing the complete raid loop.
 
 ## Prototype controls
 
@@ -57,21 +60,25 @@ Still planned or requiring further implementation/verification:
 | WASD | Move |
 | Mouse | Look |
 | Space | Jump |
-| Left Shift | Sprint (uses stamina) |
+| Left Shift | Sprint |
 | Left Ctrl | Crouch |
 | Left Mouse Button | Fire |
 | R | Reload |
-| E | Interact with a loot container |
-| Enter | Restart / redeploy the current raid |
+| E | Search a loot container |
+| H / G / V / B | Medical items |
+| J / K | Repair vest / helmet |
+| Enter | Restart the current raid after death |
 
-## Windows packaging
+## Multiplayer product requirements
 
-The workflow `Package Playable Windows Test Build (UE 5.8)` uses the configured self-hosted Windows runner with Unreal Engine 5.8 installed. Downloadable Windows Development artifacts are published to the workflow run's Artifacts section.
+- Three players maximum per squad.
+- At least 16 real human players on every map.
+- Dedicated-server authoritative combat and loot are required before multiplayer is considered playable.
+- Squad assignment code is an early foundation only; no 16-player match has been validated.
 
 ## Project principles
 
-- Build single-player and multiplayer from shared gameplay systems, with server authority for competitive state
-- Three players maximum per squad; target at least 16 human players per map instance
-- Original names, code, levels and assets; no copied proprietary game assets
-- Free tools and original/appropriately licensed assets wherever possible
-- Incremental development: source validation, Unreal compilation, cooking and packaging, followed by runtime QA
+- Preserve the existing UE 5.8 codebase and build forward in small testable slices.
+- Share gameplay systems between single-player and multiplayer where practical, with server authority for competitive state.
+- Use original or appropriately licensed assets; do not copy proprietary game content.
+- Separate source checks, C++ compilation, level generation, cooking, packaging, runtime playtests and multiplayer load tests as distinct acceptance gates.

@@ -1,5 +1,6 @@
 #include "FrontierGameInstance.h"
 #include "FrontierGameUserSettings.h"
+#include "FrontierEquipmentCatalog.h"
 
 #include "FrontierSaveGame.h"
 #include "Kismet/GameplayStatics.h"
@@ -35,6 +36,7 @@ void UFrontierGameInstance::LoadProfile()
 
 int32 UFrontierGameInstance::GetItemPrice(FName ItemId) const
 {
+    if (!IsKnownEconomyItem(ItemId)) return 0;
     const FString Id = ItemId.ToString();
     if (Id.StartsWith(TEXT("AR_")) || Id.StartsWith(TEXT("DMR_")) || Id.StartsWith(TEXT("SNIPER_")) || Id.StartsWith(TEXT("SHOTGUN_")) || Id.StartsWith(TEXT("LMG_"))) return 4200;
     if (Id.StartsWith(TEXT("SMG_")) || Id.StartsWith(TEXT("PISTOL_"))) return 2600;
@@ -53,6 +55,46 @@ int32 UFrontierGameInstance::GetItemPrice(FName ItemId) const
     return 0;
 }
 
+bool UFrontierGameInstance::IsKnownEconomyItem(FName ItemId) const
+{
+    if (ItemId.IsNone()) return false;
+    FFrontierWeaponDefinition Weapon;
+    if (UFrontierEquipmentCatalog::FindWeapon(ItemId, Weapon)) return true;
+    FFrontierArmorDefinition Armor;
+    if (UFrontierEquipmentCatalog::FindArmor(ItemId, Armor)) return true;
+    for (const FFrontierAttachmentDefinition& Entry : UFrontierEquipmentCatalog::GetAttachments()) if (Entry.Id == ItemId) return true;
+    for (const FFrontierAmmoDefinition& Entry : UFrontierEquipmentCatalog::GetAmmo()) if (Entry.Id == ItemId) return true;
+    static const TSet<FName> UtilityItems = {
+        FName(TEXT("SCRAP_METAL")), FName(TEXT("POLYMER")), FName(TEXT("ELECTRONICS")), FName(TEXT("CHEMICALS")),
+        FName(TEXT("MEDKIT")), FName(TEXT("ARMOR_REPAIR_KIT")), FName(TEXT("HELMET_REPAIR_KIT")),
+        FName(TEXT("BANDAGE")), FName(TEXT("SPLINT")), FName(TEXT("SURGERY_KIT"))
+    };
+    return UtilityItems.Contains(ItemId);
+}
+
+FText UFrontierGameInstance::GetItemDisplayName(FName ItemId) const
+{
+    FFrontierWeaponDefinition Weapon;
+    if (UFrontierEquipmentCatalog::FindWeapon(ItemId, Weapon)) return Weapon.DisplayName;
+    FFrontierArmorDefinition Armor;
+    if (UFrontierEquipmentCatalog::FindArmor(ItemId, Armor)) return Armor.DisplayName;
+    for (const FFrontierAttachmentDefinition& Entry : UFrontierEquipmentCatalog::GetAttachments()) if (Entry.Id == ItemId) return Entry.DisplayName;
+    for (const FFrontierAmmoDefinition& Entry : UFrontierEquipmentCatalog::GetAmmo()) if (Entry.Id == ItemId) return Entry.DisplayName;
+    static const TMap<FName, FText> Names = {
+        {FName(TEXT("SCRAP_METAL")), FText::FromString(TEXT("Scrap Metal"))},
+        {FName(TEXT("POLYMER")), FText::FromString(TEXT("Polymer"))},
+        {FName(TEXT("ELECTRONICS")), FText::FromString(TEXT("Electronics"))},
+        {FName(TEXT("CHEMICALS")), FText::FromString(TEXT("Chemicals"))},
+        {FName(TEXT("MEDKIT")), FText::FromString(TEXT("Medical Kit"))},
+        {FName(TEXT("ARMOR_REPAIR_KIT")), FText::FromString(TEXT("Armor Repair Kit"))},
+        {FName(TEXT("HELMET_REPAIR_KIT")), FText::FromString(TEXT("Helmet Repair Kit"))},
+        {FName(TEXT("BANDAGE")), FText::FromString(TEXT("Bandage"))},
+        {FName(TEXT("SPLINT")), FText::FromString(TEXT("Splint"))},
+        {FName(TEXT("SURGERY_KIT")), FText::FromString(TEXT("Surgery Kit"))}
+    };
+    if (const FText* Name = Names.Find(ItemId)) return *Name;
+    return FText::FromName(ItemId);
+}
 bool UFrontierGameInstance::AddCredits(int32 Amount)
 {
     if (Amount <= 0) return false;
@@ -63,7 +105,7 @@ bool UFrontierGameInstance::AddCredits(int32 Amount)
 bool UFrontierGameInstance::BuyItem(FName ItemId, int32 Quantity)
 {
     const int32 UnitPrice = GetItemPrice(ItemId);
-    if (UnitPrice <= 0 || Quantity <= 0 || Quantity > 999 || Credits < UnitPrice * Quantity) return false;
+    if (!IsKnownEconomyItem(ItemId) || UnitPrice <= 0 || Quantity <= 0 || Quantity > 999 || Credits < UnitPrice * Quantity) return false;
     const TArray<FFrontierInventoryEntry> Previous = StashItems;
     const int32 PreviousCredits = Credits;
     FFrontierInventoryEntry Purchased; Purchased.ItemId = ItemId; Purchased.Quantity = Quantity; Purchased.MaxStack = 30;
@@ -82,7 +124,7 @@ bool UFrontierGameInstance::BuyItem(FName ItemId, int32 Quantity)
 
 bool UFrontierGameInstance::CraftItem(FName ItemId, int32 Quantity)
 {
-    if (Quantity <= 0 || Quantity > 99 || GetItemPrice(ItemId) <= 0) return false;
+    if (!IsKnownEconomyItem(ItemId) || Quantity <= 0 || Quantity > 99 || GetItemPrice(ItemId) <= 0) return false;
 
     TArray<FFrontierInventoryEntry> Costs;
     auto Cost = [&Costs](const TCHAR* Id, int32 Count)

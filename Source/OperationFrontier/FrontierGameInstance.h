@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Engine/GameInstance.h"
 #include "FrontierInventoryComponent.h"
+#include "FrontierEquipmentCatalog.h"
 #include "FrontierGameInstance.generated.h"
 
 UCLASS()
@@ -17,6 +18,8 @@ public:
     UFUNCTION(BlueprintCallable, Category="Economy") bool BuyItem(FName ItemId, int32 Quantity);
     UFUNCTION(BlueprintCallable, Category="Crafting") bool CraftItem(FName ItemId, int32 Quantity);
     UFUNCTION(BlueprintPure, Category="Economy") int32 GetItemPrice(FName ItemId) const;
+    UFUNCTION(BlueprintPure, Category="Economy") bool IsKnownEconomyItem(FName ItemId) const;
+    UFUNCTION(BlueprintPure, Category="Economy") FText GetItemDisplayName(FName ItemId) const;
     UFUNCTION(BlueprintCallable, Category="Economy") bool AddCredits(int32 Amount);
 
     UFUNCTION(BlueprintCallable, Category="Stash")

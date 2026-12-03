@@ -9,6 +9,7 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Kismet/GameplayStatics.h"
+#include "Engine/World.h"
 
 void UFrontierFrontEndWidget::NativeConstruct()
 {

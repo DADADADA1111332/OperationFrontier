@@ -63,23 +63,26 @@ void AFrontierGameMode::PostLogin(APlayerController* NewPlayer)
     JoiningPlayerState->SetSquadIndex(AssignedSquad);
 }
 
-void AFrontierGameMode::CompleteExtraction()
+void AFrontierGameMode::CompleteExtraction(AFrontierCharacter* ExtractingPlayer)
 {
-    if (bExtractionCompleted)
+    // This local profile commit is currently the single-player settlement path.
+    // Multiplayer settlement must use authenticated per-player server persistence.
+    if (!HasAuthority() || bExtractionCompleted || !IsValid(ExtractingPlayer) ||
+        !ExtractingPlayer->GetInventoryComponent())
     {
         return;
     }
 
-    AFrontierCharacter* Player = Cast<AFrontierCharacter>(UGameplayStatics::GetPlayerCharacter(this, 0));
     UFrontierGameInstance* FrontierInstance = Cast<UFrontierGameInstance>(GetGameInstance());
-    if (!Player || !Player->GetInventoryComponent() || !FrontierInstance)
+    if (!FrontierInstance)
     {
         return;
     }
 
-    if (FrontierInstance->CommitExtraction(Player->GetInventoryComponent()->GetItems()))
+    if (FrontierInstance->CommitExtraction(ExtractingPlayer->GetInventoryComponent()->GetItems()))
     {
-        Player->GetInventoryComponent()->ClearInventory();
+        ExtractingPlayer->GetInventoryComponent()->ClearInventory();
         bExtractionCompleted = true;
+        UGameplayStatics::OpenLevel(this, FName(TEXT("L_FrontierLobby")));
     }
 }

@@ -83,7 +83,12 @@ void UFrontierFrontEndWidget::NativeConstruct()
     Menu->AddChildToVerticalBox(EconomyItemList)->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 6.0f));
     auto AddEconomyOption = [this](FName Id, const FText& Name)
     {
-        if (EconomyItemList) EconomyItemList->AddOption(Id.ToString() + TEXT("|") + Name.ToString());
+        if (EconomyItemList)
+        {
+            const FString DisplayName = Name.ToString();
+            EconomyItemList->AddOption(DisplayName);
+            EconomyOptionToItemId.Add(DisplayName, Id);
+        }
     };
     for (const FFrontierWeaponDefinition& Item : UFrontierEquipmentCatalog::GetWeapons()) AddEconomyOption(Item.Id, Item.DisplayName);
     for (const FFrontierArmorDefinition& Item : UFrontierEquipmentCatalog::GetArmor()) AddEconomyOption(Item.Id, Item.DisplayName);
@@ -142,9 +147,8 @@ void UFrontierFrontEndWidget::HandleQuitClicked()
 FName UFrontierFrontEndWidget::GetSelectedItemId() const
 {
     if (!EconomyItemList) return NAME_None;
-    FString Id;
-    if (EconomyItemList->GetSelectedOption().Split(TEXT("|"), &Id, nullptr)) return FName(*Id);
-    return NAME_None;
+    const FName* ItemId = EconomyOptionToItemId.Find(EconomyItemList->GetSelectedOption());
+    return ItemId ? *ItemId : NAME_None;
 }
 
 int32 UFrontierFrontEndWidget::GetRequestedQuantity() const

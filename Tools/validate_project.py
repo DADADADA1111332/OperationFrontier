@@ -1,7 +1,6 @@
 import ast
 import json
 from pathlib import Path
-import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +30,8 @@ required_files = [
     "Source/OperationFrontier/FrontierEquipmentComponent.cpp",
     "Source/OperationFrontier/FrontierGameMode.h",
     "Source/OperationFrontier/FrontierGameMode.cpp",
+    "Source/OperationFrontier/FrontierPlayerState.h",
+    "Source/OperationFrontier/FrontierPlayerState.cpp",
     "Source/OperationFrontier/FrontierGameInstance.h",
     "Source/OperationFrontier/FrontierGameInstance.cpp",
     "Source/OperationFrontier/FrontierHUDWidget.h",
@@ -43,7 +44,7 @@ required_files = [
 for relative in required_files:
     require((ROOT / relative).is_file(), f"Required project file missing: {relative}")
 
-# Catch two common generated-source defects before Unreal Build Tool runs.
+# Catch common generated-source defects before Unreal Build Tool runs.
 health_header = ROOT / "Source/OperationFrontier/FrontierHealthComponent.h"
 if health_header.exists():
     health_text = health_header.read_text(encoding="utf-8")
@@ -51,6 +52,20 @@ if health_header.exists():
             "EFrontierBodyPart must be declared exactly once")
     require(health_text.count("struct FFrontierBodyInjury") == 1,
             "FFrontierBodyInjury must be declared exactly once")
+
+game_mode_header = ROOT / "Source/OperationFrontier/FrontierGameMode.h"
+if game_mode_header.exists():
+    game_mode_text = game_mode_header.read_text(encoding="utf-8")
+    require("TargetMinimumPlayersPerMatch = 16" in game_mode_text,
+            "Multiplayer target must remain at least 16 players per match")
+    require("MaxPlayersPerSquad = 3" in game_mode_text,
+            "Squad size must remain three players")
+
+player_state_header = ROOT / "Source/OperationFrontier/FrontierPlayerState.h"
+if player_state_header.exists():
+    player_state_text = player_state_header.read_text(encoding="utf-8")
+    require("UPROPERTY(Replicated" in player_state_text,
+            "Squad index must be replicated to clients")
 
 for source_path in (ROOT / "Source/OperationFrontier").glob("*.cpp"):
     source_text = source_path.read_text(encoding="utf-8")
@@ -78,12 +93,6 @@ build_cs = ROOT / "Source/OperationFrontier/OperationFrontier.Build.cs"
 if build_cs.exists():
     build = build_cs.read_text(encoding="utf-8")
     require('"UMG"' in build, "UMG module dependency is missing")
-
-if errors:
-    print("SOURCE VALIDATION FAILED")
-    for error in errors:
-        print(f" - {error}")
-    sys.exit(1)
 
 tests = ROOT / "Source/OperationFrontier/Tests/FrontierGameplayTests.cpp"
 if tests.exists():

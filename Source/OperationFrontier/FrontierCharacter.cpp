@@ -172,6 +172,7 @@ void AFrontierCharacter::HandleReload()
 
 void AFrontierCharacter::HandleUseMedkit()
 {
+    if (!HasAuthority()) { ServerUseMedicalItem(FName(TEXT("MEDKIT"))); return; }
     if (bIsDead || !HealthComponent || !InventoryComponent || !HealthComponent->IsAlive()) return;
     if (HealthComponent->GetHealth() >= HealthComponent->GetMaximumHealth()) return;
     const FName MedkitItemId(TEXT("MEDKIT"));
@@ -182,6 +183,7 @@ void AFrontierCharacter::HandleUseMedkit()
 
 void AFrontierCharacter::HandleRepairVest()
 {
+    if (!HasAuthority()) { ServerUseMedicalItem(FName(TEXT("ARMOR_REPAIR_KIT"))); return; }
     if (bIsDead || !EquipmentComponent || !InventoryComponent) return;
     const FName Kit(TEXT("ARMOR_REPAIR_KIT"));
     if (InventoryComponent->GetItemCount(Kit) <= 0) return;
@@ -190,6 +192,7 @@ void AFrontierCharacter::HandleRepairVest()
 
 void AFrontierCharacter::HandleRepairHelmet()
 {
+    if (!HasAuthority()) { ServerUseMedicalItem(FName(TEXT("HELMET_REPAIR_KIT"))); return; }
     if (bIsDead || !EquipmentComponent || !InventoryComponent) return;
     const FName Kit(TEXT("HELMET_REPAIR_KIT"));
     if (InventoryComponent->GetItemCount(Kit) <= 0) return;
@@ -198,16 +201,19 @@ void AFrontierCharacter::HandleRepairHelmet()
 
 void AFrontierCharacter::HandleBandage()
 {
+    if (!HasAuthority()) { ServerUseMedicalItem(FName(TEXT("BANDAGE"))); return; }
     const FName Id(TEXT("BANDAGE"));
     if (!bIsDead && HealthComponent && InventoryComponent && InventoryComponent->GetItemCount(Id) > 0 && HealthComponent->TreatWithBandage()) InventoryComponent->RemoveItem(Id, 1);
 }
 void AFrontierCharacter::HandleSplint()
 {
+    if (!HasAuthority()) { ServerUseMedicalItem(FName(TEXT("SPLINT"))); return; }
     const FName Id(TEXT("SPLINT"));
     if (!bIsDead && HealthComponent && InventoryComponent && InventoryComponent->GetItemCount(Id) > 0 && HealthComponent->TreatWithSplint()) InventoryComponent->RemoveItem(Id, 1);
 }
 void AFrontierCharacter::HandleSurgeryKit()
 {
+    if (!HasAuthority()) { ServerUseMedicalItem(FName(TEXT("SURGERY_KIT"))); return; }
     const FName Id(TEXT("SURGERY_KIT"));
     if (!bIsDead && HealthComponent && InventoryComponent && InventoryComponent->GetItemCount(Id) > 0 && HealthComponent->TreatWithSurgeryKit()) InventoryComponent->RemoveItem(Id, 1);
 }
@@ -223,9 +229,29 @@ void AFrontierCharacter::HandleInteract()
     {
         if (AFrontierLootContainer* Container = Cast<AFrontierLootContainer>(Hit.GetActor()))
         {
-            Container->TryLoot(this);
+            if (HasAuthority()) Container->TryLoot(this);
+            else ServerTryLootContainer(Container);
         }
     }
+}
+
+void AFrontierCharacter::ServerTryLootContainer_Implementation(AFrontierLootContainer* Container)
+{
+    if (!IsValid(Container) || FVector::DistSquared(GetActorLocation(), Container->GetActorLocation()) > FMath::Square(350.0f))
+    {
+        return;
+    }
+    Container->TryLoot(this);
+}
+
+void AFrontierCharacter::ServerUseMedicalItem_Implementation(FName ItemId)
+{
+    if (ItemId == FName(TEXT("MEDKIT"))) HandleUseMedkit();
+    else if (ItemId == FName(TEXT("ARMOR_REPAIR_KIT"))) HandleRepairVest();
+    else if (ItemId == FName(TEXT("HELMET_REPAIR_KIT"))) HandleRepairHelmet();
+    else if (ItemId == FName(TEXT("BANDAGE"))) HandleBandage();
+    else if (ItemId == FName(TEXT("SPLINT"))) HandleSplint();
+    else if (ItemId == FName(TEXT("SURGERY_KIT"))) HandleSurgeryKit();
 }
 
 void AFrontierCharacter::HandlePlayerDeath()

@@ -151,14 +151,14 @@ spawn_box("Checkpoint_Booth", (600, -5200, 110), (500, 400, 220))
 
 # Spawn point and navigation bounds.
 start = unreal.EditorLevelLibrary.spawn_actor_from_class(
-    unreal.PlayerStart, unreal.Vector(0, -500, 46), unreal.Rotator(0, 0, 0))
+    unreal.PlayerStart, unreal.Vector(0, -500, 86), unreal.Rotator(0, 0, 0))
 start.set_actor_label("PlayerStart_Industrial_Insertion")
 nav_class = unreal.load_class(None, "/Script/NavigationSystem.NavMeshBoundsVolume")
 if nav_class:
     nav = unreal.EditorLevelLibrary.spawn_actor_from_class(
         nav_class, unreal.Vector(0, 0, 500), unreal.Rotator(0, 0, 0))
     nav.set_actor_label("NavMeshBounds_Industrial")
-    nav.set_actor_scale3d(unreal.Vector(85, 75, 12))
+    nav.set_actor_scale3d(unreal.Vector(165, 145, 20))
 
 # Loot is spread between the warehouse, container yard and fuel depot.
 spawn_loot("Loot_Warehouse_A_01", (1200, 1700, 80), "SCRAP_METAL", 8)

@@ -15,6 +15,7 @@ Implemented in source:
 - HUD for health, stamina, armor, injuries, ammunition, inventory and interaction prompts
 - Native front-end menu with profile summary and a deploy action
 - Separate lobby GameMode that does not spawn a combat pawn
+- Replicated player health/injury, equipment, inventory and loot state with server-side mutation paths for combat, medical actions and looting
 - Player-specific extraction timers in extraction zones; successful local extraction commits the extracting character's inventory and returns to the lobby
 - Procedural Unreal Editor scripts for the lobby and a larger Frontier Industrial gameplay blockout
 - Initial multiplayer foundation: replicated player squad index, server-side three-player squad assignment, replicated weapon ammo and server-authoritative fire/reload requests
@@ -32,7 +33,7 @@ Frontier Industrial blockout layout:
 - The two generated levels must be created by the UE 5.8 Editor scripts before packaging.
 - The lobby currently provides a local deploy/exit flow, not matchmaking or party invites.
 - The extraction save flow still uses a local GameInstance SaveGame profile. It is not safe as the persistent identity/storage system for a public dedicated-server multiplayer release.
-- The multiplayer branch does not yet have complete replicated health, medical actions, inventory, loot ownership, per-player persistence, reconnect, or 16-player load-test coverage.
+- The multiplayer branch still needs per-player server persistence, reconnect, party/session services and 16-player load-test coverage.
 - AI behavior currently targets the first local player and is not yet a squad-based combat AI system.
 - The procedural map is playable greybox geometry; no claim is made that it has passed a full human playtest.
 

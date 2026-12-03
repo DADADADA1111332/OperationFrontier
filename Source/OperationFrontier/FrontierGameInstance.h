@@ -20,6 +20,7 @@ public:
     UFUNCTION(BlueprintPure, Category="Economy") int32 GetItemPrice(FName ItemId) const;
     UFUNCTION(BlueprintPure, Category="Economy") bool IsKnownEconomyItem(FName ItemId) const;
     UFUNCTION(BlueprintPure, Category="Economy") FText GetItemDisplayName(FName ItemId) const;
+    UFUNCTION(BlueprintPure, Category="Crafting") FText GetCraftingRecipeDescription(FName ItemId) const;
     UFUNCTION(BlueprintCallable, Category="Economy") bool AddCredits(int32 Amount);
 
     UFUNCTION(BlueprintCallable, Category="Stash")

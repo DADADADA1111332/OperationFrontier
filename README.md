@@ -13,7 +13,8 @@ Implemented in source:
 - Basic enemy perception, pursuit and melee attack
 - Loot container interaction and local stash/profile save
 - HUD for health, stamina, armor, injuries, ammunition, inventory and interaction prompts
-- Native front-end menu with profile summary and a deploy action
+- Native front-end menu with profile summary, deploy action and a Quartermaster panel for buying/crafting catalog items
+- Purchase/craft validation against known catalog IDs, ingredient recipe previews, credits checks and local profile persistence
 - Separate lobby GameMode that does not spawn a combat pawn
 - Replicated player health/injury, equipment, inventory and loot state with server-side mutation paths for combat, medical actions and looting
 - Player-specific extraction timers in extraction zones; successful local extraction commits the extracting character's inventory and returns to the lobby
@@ -31,7 +32,8 @@ Frontier Industrial blockout layout:
 
 - The map is an engine-primitive blockout, not production art. It still needs original environment meshes, materials, decals, lighting polish, sound, VFX and animation.
 - The two generated levels must be created by the UE 5.8 Editor scripts before packaging.
-- The lobby currently provides a local deploy/exit flow, not matchmaking or party invites.
+- The lobby currently provides local deploy/exit and local-profile shop/crafting, not matchmaking or party invites.
+- Shop, crafting and stash are currently local SaveGame features; online account wallets, server-authoritative transactions and shared-market anti-cheat are not implemented.
 - The extraction save flow still uses a local GameInstance SaveGame profile. It is not safe as the persistent identity/storage system for a public dedicated-server multiplayer release.
 - The multiplayer branch still needs per-player server persistence, reconnect, party/session services and 16-player load-test coverage.
 - AI behavior currently targets the first local player and is not yet a squad-based combat AI system.

@@ -52,6 +52,12 @@ protected:
     void HandleSplint();
     void HandleSurgeryKit();
     void HandleInteract();
+
+    UFUNCTION(Server, Reliable)
+    void ServerTryLootContainer(AFrontierLootContainer* Container);
+
+    UFUNCTION(Server, Reliable)
+    void ServerUseMedicalItem(FName ItemId);
     UFUNCTION()
     void HandlePlayerDeath();
     void UpdateMovementState(float DeltaSeconds);

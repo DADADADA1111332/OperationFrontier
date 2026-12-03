@@ -61,6 +61,20 @@ if game_mode_header.exists():
     require("MaxPlayersPerSquad = 3" in game_mode_text,
             "Squad size must remain three players")
 
+weapon_header = ROOT / "Source/OperationFrontier/FrontierWeaponComponent.h"
+weapon_cpp = ROOT / "Source/OperationFrontier/FrontierWeaponComponent.cpp"
+if weapon_header.exists() and weapon_cpp.exists():
+    weapon_header_text = weapon_header.read_text(encoding="utf-8")
+    weapon_cpp_text = weapon_cpp.read_text(encoding="utf-8")
+    require("UFUNCTION(Server, Reliable)" in weapon_header_text,
+            "Weapon input must be routed through reliable server RPCs")
+    require("ServerStartFire" in weapon_header_text and "ServerReload" in weapon_header_text,
+            "Server fire/reload RPC declarations are missing")
+    require("SetIsReplicatedByDefault(true)" in weapon_cpp_text,
+            "Weapon component must replicate")
+    require("DOREPLIFETIME(UFrontierWeaponComponent, MagazineAmmo)" in weapon_cpp_text,
+            "Magazine ammo replication is missing")
+
 player_state_header = ROOT / "Source/OperationFrontier/FrontierPlayerState.h"
 if player_state_header.exists():
     player_state_text = player_state_header.read_text(encoding="utf-8")

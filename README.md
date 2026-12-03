@@ -1,10 +1,10 @@
 # OPERATION: FRONTIER
 
-An original offline-first, single-player tactical extraction shooter built with Unreal Engine 5.8.
+An original Unreal Engine 5.8 tactical extraction-shooter prototype. The current playable codebase began as a single-player prototype; multiplayer is now being introduced incrementally and is not yet a complete playable feature.
 
 ## Current development status
 
-This repository contains an evolving C++ gameplay prototype. A successful CI package confirms that the current Windows Development target compiled, cooked, staged, and packaged on the configured self-hosted UE 5.8 machine; it is not a substitute for full in-game QA.
+A successful CI package confirms that the current Windows Development target compiled, cooked, staged, and packaged on the configured self-hosted UE 5.8 machine. It is not a substitute for full in-game QA.
 
 Implemented in source:
 - First-person movement, mouse look, jump, sprint, crouch and input bindings
@@ -12,11 +12,18 @@ Implemented in source:
 - Player health/death handling and hitscan automatic fire with magazine/reload logic
 - Inventory stacking/capacity handling and partial loot pickup
 - Basic enemy line-of-sight detection, pursuit and close-range damage
-- Extraction countdown and persistent stash / successful-extraction save data
+- Extraction countdown and local persistent stash / successful-extraction save data
 - Runtime HUD for health, stamina, ammunition, inventory, loot prompts and extraction countdown
 - Equipment catalog, armor/helmet durability and backpack capacity
 - Unreal automation tests for inventory, health and equipment
 - An Unreal Editor Python script to generate a simple greybox test level
+- Initial multiplayer foundation: replicated player squad index and server-side assignment into squads of up to three players
+
+Multiplayer requirements and current limitations:
+- Target: at least 16 human players per map instance; three players maximum per squad
+- The new squad assignment is only a foundation. It does not yet provide sessions, matchmaking, invites, party UI, dedicated-server deployment, or a 16-player capacity/scale test
+- Weapon fire, health, inventory, loot ownership, extraction, and profile persistence still require server-authoritative RPC/replication work
+- The current extraction and local save flow is single-player-oriented and must be redesigned before multiplayer extraction can be considered safe
 
 Still planned or requiring further implementation/verification:
 - Full front-end, operator selection, loadout, stash, vendor and raid-result screens
@@ -24,7 +31,7 @@ Still planned or requiring further implementation/verification:
 - Weapon handling polish: recoil patterns, sway, ADS, weapon switching, attachments with distinct behavior
 - Armor hit zones, healing/consumables, bleeding and status effects
 - Enemy ranged combat, squad behaviors, perception tuning and difficulty tiers
-- Additional maps, extraction variants, dynamic events and loot distribution
+- Six production maps, extraction variants, dynamic events and loot distribution
 - Original production art, animations, sound, VFX, accessibility, optimization and QA
 - Clean-machine installation and end-to-end gameplay testing
 
@@ -59,11 +66,12 @@ Still planned or requiring further implementation/verification:
 
 ## Windows packaging
 
-The GitHub Actions workflow `Package Windows (UE 5.8)` uses the configured self-hosted Windows runner with Unreal Engine 5.8 installed. Downloadable Windows Development artifacts are published to the workflow run's Artifacts section.
+The workflow `Package Playable Windows Test Build (UE 5.8)` uses the configured self-hosted Windows runner with Unreal Engine 5.8 installed. Downloadable Windows Development artifacts are published to the workflow run's Artifacts section.
 
 ## Project principles
 
-- Single-player and offline-first
+- Build single-player and multiplayer from shared gameplay systems, with server authority for competitive state
+- Three players maximum per squad; target at least 16 human players per map instance
 - Original names, code, levels and assets; no copied proprietary game assets
 - Free tools and original/appropriately licensed assets wherever possible
 - Incremental development: source validation, Unreal compilation, cooking and packaging, followed by runtime QA

@@ -5,6 +5,7 @@
 #include "../FrontierHealthComponent.h"
 #include "../FrontierEquipmentCatalog.h"
 #include "../FrontierEquipmentComponent.h"
+#include "../FrontierGameInstance.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
     FFrontierInventoryStackingTest,
@@ -113,6 +114,36 @@ bool FFrontierBodyInjuryTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Splint treats limb injuries"), Health->TreatWithSplint());
     TestTrue(TEXT("Splint reduces leg injury severity"),
         Health->GetInjurySeverity(EFrontierBodyPart::RightLeg) < BeforeSplint);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+    FFrontierEconomyCatalogTest,
+    "OperationFrontier.Economy.CatalogValidationAndRecipes",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FFrontierEconomyCatalogTest::RunTest(const FString& Parameters)
+{
+    UFrontierGameInstance* Profile = NewObject<UFrontierGameInstance>();
+    TestNotNull(TEXT("Game instance economy object is created"), Profile);
+    if (!Profile) return false;
+
+    const FName WeaponId(TEXT("AR_RANGER"));
+    const FName ArmorId(TEXT("VEST_TACTICAL"));
+    const FName AmmoId(TEXT("AMMO_556_BALL"));
+    const FName AttachmentId(TEXT("OPTIC_RED_DOT"));
+    TestTrue(TEXT("Catalog weapon is a valid economy item"), Profile->IsKnownEconomyItem(WeaponId));
+    TestTrue(TEXT("Catalog armor is a valid economy item"), Profile->IsKnownEconomyItem(ArmorId));
+    TestTrue(TEXT("Catalog ammunition is a valid economy item"), Profile->IsKnownEconomyItem(AmmoId));
+    TestTrue(TEXT("Catalog attachment is a valid economy item"), Profile->IsKnownEconomyItem(AttachmentId));
+    TestTrue(TEXT("Raw crafting material is a valid economy item"), Profile->IsKnownEconomyItem(FName(TEXT("SCRAP_METAL"))));
+    TestFalse(TEXT("Unknown item is rejected"), Profile->IsKnownEconomyItem(FName(TEXT("ITEM_DOES_NOT_EXIST"))));
+    TestTrue(TEXT("Known weapon has a purchase price"), Profile->GetItemPrice(WeaponId) > 0);
+    TestEqual(TEXT("Unknown item has no purchase price"), Profile->GetItemPrice(FName(TEXT("ITEM_DOES_NOT_EXIST"))), 0);
+    TestTrue(TEXT("Standard ammunition recipe describes a 30-round batch"),
+        Profile->GetCraftingRecipeDescription(AmmoId).ToString().Contains(TEXT("Output: 30")));
+    TestTrue(TEXT("Raw materials are not craftable"),
+        Profile->GetCraftingRecipeDescription(FName(TEXT("SCRAP_METAL"))).ToString().Contains(TEXT("not craftable")));
     return true;
 }
 

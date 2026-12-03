@@ -41,12 +41,8 @@ jobs:
       - name: Validate project source
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         run: |
-          if (Test-Path "Tools/validate_project.py") {
-            & $env:UE_PYTHON Tools/validate_project.py
-            if ($LASTEXITCODE -ne 0) { throw "Project source validation failed." }
-          } else {
-            throw "Required source validation script is missing."
-          }
+          & $env:UE_PYTHON Tools/validate_project.py
+          if ($LASTEXITCODE -ne 0) { throw "Project source validation failed." }
 
       - name: Compile editor target
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
@@ -63,16 +59,27 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Game compilation failed: $LASTEXITCODE" }
           if (-not (Test-Path "Binaries/Win64/OperationFrontier.target")) { throw "Game target receipt missing." }
 
-      - name: Generate and verify playable greybox map
+      - name: Generate lobby level
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+        run: |
+          $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
+          $script = Join-Path $env:GITHUB_WORKSPACE "Content/Python/generate_frontier_lobby.py"
+          if (-not (Test-Path $script)) { throw "Lobby generator is missing." }
+          & $env:UE_EDITOR_CMD $uproject -run=pythonscript "-script=$script" -unattended -nop4 -nosplash -NullRHI
+          if ($LASTEXITCODE -ne 0) { throw "Lobby generation failed: $LASTEXITCODE" }
+          $mapFile = Join-Path $env:GITHUB_WORKSPACE "Content/Maps/L_FrontierLobby.umap"
+          if (-not (Test-Path $mapFile)) { throw "Lobby level was not generated." }
+
+      - name: Generate Frontier Industrial gameplay level
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         run: |
           $uproject = Join-Path $env:GITHUB_WORKSPACE "OperationFrontier.uproject"
           $script = Join-Path $env:GITHUB_WORKSPACE "Content/Python/generate_frontier_greybox.py"
-          if (-not (Test-Path $script)) { throw "Greybox map generator is missing." }
+          if (-not (Test-Path $script)) { throw "Frontier Industrial generator is missing." }
           & $env:UE_EDITOR_CMD $uproject -run=pythonscript "-script=$script" -unattended -nop4 -nosplash -NullRHI
-          if ($LASTEXITCODE -ne 0) { throw "Map generation failed: $LASTEXITCODE" }
-          $mapFile = Join-Path $env:GITHUB_WORKSPACE "Content/Maps/L_FrontierGreybox.umap"
-          if (-not (Test-Path $mapFile)) { throw "Playable test map was not generated." }
+          if ($LASTEXITCODE -ne 0) { throw "Frontier Industrial generation failed: $LASTEXITCODE" }
+          $mapFile = Join-Path $env:GITHUB_WORKSPACE "Content/Maps/L_FrontierIndustrial.umap"
+          if (-not (Test-Path $mapFile)) { throw "Frontier Industrial level was not generated." }
 
       - name: Cook, stage and package test build
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
@@ -96,9 +103,9 @@ jobs:
           if ($proc.ExitCode -ne 0) { throw "Packaged game startup smoke test failed with exit code $($proc.ExitCode)." }
           Write-Host "Packaged executable launched and exited successfully."
 
-      - name: Upload playable test build
+      - name: Upload playable Windows test build
         uses: actions/upload-artifact@v4
         with:
-          name: OperationFrontier-Playable-Test-Windows-UE5.8
+          name: OperationFrontier-FrontierIndustrial-Windows-UE5.8
           path: artifacts/Windows
           if-no-files-found: error

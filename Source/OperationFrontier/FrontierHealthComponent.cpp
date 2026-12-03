@@ -1,9 +1,19 @@
 #include "FrontierHealthComponent.h"
 #include "FrontierEquipmentComponent.h"
+#include "Net/UnrealNetwork.h"
 
 UFrontierHealthComponent::UFrontierHealthComponent()
 {
     PrimaryComponentTick.bCanEverTick = true;
+    SetIsReplicatedByDefault(true);
+}
+
+void UFrontierHealthComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(UFrontierHealthComponent, CurrentHealth);
+    DOREPLIFETIME(UFrontierHealthComponent, BodyInjuries);
+    DOREPLIFETIME(UFrontierHealthComponent, bAnyBleeding);
 }
 
 void UFrontierHealthComponent::BeginPlay()
@@ -16,7 +26,7 @@ void UFrontierHealthComponent::BeginPlay()
 void UFrontierHealthComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
     Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-    if (!IsAlive() || !bAnyBleeding) return;
+    if ((GetOwner() && !GetOwner()->HasAuthority()) || !IsAlive() || !bAnyBleeding) return;
     BleedTickAccumulator += DeltaTime;
     if (BleedTickAccumulator >= 1.0f)
     {
@@ -53,6 +63,7 @@ void UFrontierHealthComponent::AddInjury(EFrontierBodyPart Part, float Damage, b
 }
 bool UFrontierHealthComponent::TreatWithBandage()
 {
+    if (GetOwner() && !GetOwner()->HasAuthority()) return false;
     bool bChanged = false;
     for (auto& Pair : BodyInjuries) { if (Pair.Value.bBleeding) bChanged = true; Pair.Value.bBleeding = false; }
     bAnyBleeding = false;
@@ -60,6 +71,7 @@ bool UFrontierHealthComponent::TreatWithBandage()
 }
 bool UFrontierHealthComponent::TreatWithSplint()
 {
+    if (GetOwner() && !GetOwner()->HasAuthority()) return false;
     bool bChanged = false;
     const EFrontierBodyPart Parts[] = { EFrontierBodyPart::LeftArm, EFrontierBodyPart::RightArm, EFrontierBodyPart::LeftLeg, EFrontierBodyPart::RightLeg };
     for (EFrontierBodyPart Part : Parts)
@@ -71,6 +83,7 @@ bool UFrontierHealthComponent::TreatWithSplint()
 }
 bool UFrontierHealthComponent::TreatWithSurgeryKit()
 {
+    if (GetOwner() && !GetOwner()->HasAuthority()) return false;
     bool bChanged = false;
     for (auto& Pair : BodyInjuries)
     {
@@ -84,6 +97,7 @@ bool UFrontierHealthComponent::TreatWithSurgeryKit()
 
 float UFrontierHealthComponent::ApplyDamage(float DamageAmount)
 {
+    if (GetOwner() && !GetOwner()->HasAuthority()) return 0.0f;
     if (DamageAmount <= 0.0f || !IsAlive())
     {
         return 0.0f;
@@ -109,6 +123,7 @@ float UFrontierHealthComponent::ApplyDamage(float DamageAmount)
 
 float UFrontierHealthComponent::ApplyBallisticDamage(float DamageAmount, int32 ArmorPenetration, bool bHeadshot, FName HitBone)
 {
+    if (GetOwner() && !GetOwner()->HasAuthority()) return 0.0f;
     if (DamageAmount <= 0.0f || !IsAlive())
     {
         return 0.0f;
@@ -134,6 +149,7 @@ float UFrontierHealthComponent::ApplyBallisticDamage(float DamageAmount, int32 A
 
 float UFrontierHealthComponent::Heal(float HealAmount)
 {
+    if (GetOwner() && !GetOwner()->HasAuthority()) return 0.0f;
     if (HealAmount <= 0.0f || !IsAlive())
     {
         return 0.0f;

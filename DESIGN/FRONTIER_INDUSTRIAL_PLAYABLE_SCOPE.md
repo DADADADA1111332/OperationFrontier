@@ -22,6 +22,7 @@ The intended single-player loop is:
 - Expanded Industrial blockout generation script with distinct districts, cover, loot points, AI placements and two extraction pads.
 - Industrial GameMode assigned in the generated map.
 - Per-actor extraction timers, rather than one timer shared by every actor in an extraction zone.
+- Replicated health/injury, equipment, inventory and loot quantities, with server-authoritative mutation paths for damage, medical items and looting.
 - Extraction completion now commits the inventory belonging to the character who entered the extraction, then returns to the lobby.
 - Packaging workflow generates both maps and includes both in the cook list.
 

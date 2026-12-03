@@ -2,6 +2,8 @@
 
 #include "Engine/World.h"
 #include "FrontierHealthComponent.h"
+#include "FrontierCharacter.h"
+#include "EngineUtils.h"
 #include "GameFramework/Character.h"
 #include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
@@ -39,15 +41,25 @@ bool AFrontierEnemyAIController::CanSeeTarget(AActor* Target) const
 
 void AFrontierEnemyAIController::UpdateBehavior()
 {
-    APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0);
     APawn* ControlledPawn = GetPawn();
-    if (!IsValid(Player) || !IsValid(ControlledPawn))
-    {
-        return;
-    }
+    if (!IsValid(ControlledPawn)) return;
 
-    const float Distance = FVector::Dist(ControlledPawn->GetActorLocation(), Player->GetActorLocation());
-    const bool bVisible = Distance <= DetectionRange && CanSeeTarget(Player);
+    AActor* Player = nullptr;
+    float Distance = DetectionRange;
+    for (TActorIterator<AFrontierCharacter> It(GetWorld()); It; ++It)
+    {
+        AFrontierCharacter* Candidate = *It;
+        if (!IsValid(Candidate)) continue;
+        const UFrontierHealthComponent* CandidateHealth = Candidate->GetHealthComponent();
+        if (CandidateHealth && !CandidateHealth->IsAlive()) continue;
+        const float CandidateDistance = FVector::Dist(ControlledPawn->GetActorLocation(), Candidate->GetActorLocation());
+        if (CandidateDistance < Distance && CanSeeTarget(Candidate))
+        {
+            Distance = CandidateDistance;
+            Player = Candidate;
+        }
+    }
+    const bool bVisible = IsValid(Player);
 
     if (bVisible)
     {

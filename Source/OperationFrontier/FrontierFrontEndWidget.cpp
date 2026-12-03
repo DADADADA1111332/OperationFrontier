@@ -157,6 +157,10 @@ void UFrontierFrontEndWidget::RefreshEconomySummary(const FText& Message)
 {
     const UFrontierGameInstance* Profile = Cast<UFrontierGameInstance>(GetWorld() ? GetWorld()->GetGameInstance() : nullptr);
     if (!Profile) return;
+    if (ProfileText)
+    {
+        ProfileText->SetText(FText::FromString(FString::Printf(TEXT("CREDITS  %d     |     SUCCESSFUL EXTRACTIONS  %d     |     STASH STACKS  %d"), Profile->GetCredits(), Profile->GetSuccessfulExtractions(), Profile->GetStashItems().Num())));
+    }
     const FName ItemId = GetSelectedItemId();
     const FString Detail = ItemId.IsNone() ? TEXT("Choose an item.") : FString::Printf(TEXT("%s | Purchase: %d credits each\\n%s"), *Profile->GetItemDisplayName(ItemId).ToString(), Profile->GetItemPrice(ItemId), *Profile->GetCraftingRecipeDescription(ItemId).ToString());
     if (EconomyStatusText)

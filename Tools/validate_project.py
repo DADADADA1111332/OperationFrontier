@@ -99,6 +99,16 @@ if extraction_cpp.exists():
     require("TWeakObjectPtr<AActor>" in extraction_source and "CompleteExtraction(Character)" in extraction_source,
             "Extraction must track and settle the actor who actually extracted")
 
+economy_header = ROOT / "Source/OperationFrontier/FrontierGameInstance.h"
+economy_cpp = ROOT / "Source/OperationFrontier/FrontierGameInstance.cpp"
+if economy_header.exists() and economy_cpp.exists():
+    economy_header_text = economy_header.read_text(encoding="utf-8")
+    economy_source = economy_cpp.read_text(encoding="utf-8")
+    require("IsKnownEconomyItem" in economy_header_text and "GetCraftingRecipeDescription" in economy_header_text,
+            "Economy catalog validation and recipe display APIs are missing")
+    require("!IsKnownEconomyItem(ItemId)" in economy_source,
+            "Shop and crafting must reject unknown item IDs")
+
 front_end_cpp = ROOT / "Source/OperationFrontier/FrontierFrontEndWidget.cpp"
 if front_end_cpp.exists():
     front_end_text = front_end_cpp.read_text(encoding="utf-8")
@@ -106,6 +116,10 @@ if front_end_cpp.exists():
             "Front-end deploy action must open Frontier Industrial")
     require("L_FrontierLobby" in front_end_text or "HandleQuitClicked" in front_end_text,
             "Front-end menu actions are incomplete")
+    require("HandleBuyClicked" in front_end_text and "HandleCraftClicked" in front_end_text,
+            "Lobby quartermaster buy/craft actions are missing")
+    require("GetCraftingRecipeDescription" in front_end_text and "StashSummaryText" in front_end_text,
+            "Lobby economy UI must show recipes and stash contents")
 
 game_mode_header = ROOT / "Source/OperationFrontier/FrontierGameMode.h"
 if game_mode_header.exists():

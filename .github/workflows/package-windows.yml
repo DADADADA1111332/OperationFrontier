@@ -2,6 +2,9 @@ name: Package Playable Windows Test Build (UE 5.8)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/multiplayer-squad-foundation
 
 concurrency:
   group: operation-frontier-playable-package

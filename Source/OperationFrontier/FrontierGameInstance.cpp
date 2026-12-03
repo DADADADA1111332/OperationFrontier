@@ -130,14 +130,17 @@ FText UFrontierGameInstance::GetCraftingRecipeDescription(FName ItemId) const
 bool UFrontierGameInstance::AddCredits(int32 Amount)
 {
     if (Amount <= 0) return false;
-    Credits = FMath::Clamp(Credits + Amount, 0, 2000000000);
+    // Widen before addition so a large reward cannot overflow signed int32.
+    Credits = static_cast<int32>(FMath::Clamp<int64>(static_cast<int64>(Credits) + static_cast<int64>(Amount), 0LL, 2000000000LL));
     return SaveProfile();
 }
 
 bool UFrontierGameInstance::BuyItem(FName ItemId, int32 Quantity)
 {
     const int32 UnitPrice = GetItemPrice(ItemId);
-    if (!IsKnownEconomyItem(ItemId) || UnitPrice <= 0 || Quantity <= 0 || Quantity > 999 || Credits < UnitPrice * Quantity) return false;
+    if (!IsKnownEconomyItem(ItemId) || UnitPrice <= 0 || Quantity <= 0 || Quantity > 999) return false;
+    const int64 TotalCost = static_cast<int64>(UnitPrice) * static_cast<int64>(Quantity);
+    if (TotalCost > static_cast<int64>(Credits)) return false;
     const TArray<FFrontierInventoryEntry> Previous = StashItems;
     const int32 PreviousCredits = Credits;
     FFrontierInventoryEntry Purchased; Purchased.ItemId = ItemId; Purchased.Quantity = Quantity; Purchased.MaxStack = 30;
@@ -149,7 +152,7 @@ bool UFrontierGameInstance::BuyItem(FName ItemId, int32 Quantity)
         if (Remaining <= 0) break;
     }
     while (Remaining > 0) { FFrontierInventoryEntry NewEntry = Purchased; NewEntry.Quantity = FMath::Min(Remaining, NewEntry.MaxStack); Remaining -= NewEntry.Quantity; StashItems.Add(NewEntry); }
-    Credits -= UnitPrice * Quantity;
+    Credits -= static_cast<int32>(TotalCost);
     if (SaveProfile()) return true;
     StashItems = Previous; Credits = PreviousCredits; return false;
 }

@@ -30,6 +30,10 @@ required_files = [
     "Source/OperationFrontier/FrontierEquipmentComponent.h",
     "Source/OperationFrontier/FrontierEquipmentComponent.cpp",
     "Source/OperationFrontier/FrontierGameMode.h",
+    "Source/OperationFrontier/FrontierLobbyGameMode.h",
+    "Source/OperationFrontier/FrontierLobbyGameMode.cpp",
+    "Source/OperationFrontier/FrontierFrontEndWidget.h",
+    "Source/OperationFrontier/FrontierFrontEndWidget.cpp",
     "Source/OperationFrontier/FrontierGameMode.cpp",
     "Source/OperationFrontier/FrontierPlayerState.h",
     "Source/OperationFrontier/FrontierPlayerState.cpp",
@@ -40,6 +44,7 @@ required_files = [
     "Source/OperationFrontier/FrontierPlayerController.h",
     "Source/OperationFrontier/FrontierPlayerController.cpp",
     "Content/Python/generate_frontier_greybox.py",
+    "Content/Python/generate_frontier_lobby.py",
     "Source/OperationFrontier/Tests/FrontierGameplayTests.cpp",
 ]
 for relative in required_files:
@@ -59,6 +64,18 @@ if server_target.exists():
     server_target_text = server_target.read_text(encoding="utf-8")
     require("Type = TargetType.Server" in server_target_text,
             "Dedicated Server target must use TargetType.Server")
+
+lobby_mode_header = ROOT / "Source/OperationFrontier/FrontierLobbyGameMode.h"
+if lobby_mode_header.exists():
+    lobby_mode_text = lobby_mode_header.read_text(encoding="utf-8")
+    require("DefaultPawnClass = nullptr" in lobby_mode_text,
+            "Lobby GameMode must not spawn a combat pawn")
+
+front_end_cpp = ROOT / "Source/OperationFrontier/FrontierFrontEndWidget.cpp"
+if front_end_cpp.exists():
+    front_end_text = front_end_cpp.read_text(encoding="utf-8")
+    require("L_FrontierIndustrial" in front_end_text,
+            "Front-end deploy action must open Frontier Industrial")
 
 game_mode_header = ROOT / "Source/OperationFrontier/FrontierGameMode.h"
 if game_mode_header.exists():
@@ -100,15 +117,18 @@ if config_path.exists():
             "Default GameMode is not configured")
     require("GameInstanceClass=/Script/OperationFrontier.FrontierGameInstance" in config,
             "Custom GameInstance is not configured")
-    require("GameDefaultMap=/Game/Maps/L_FrontierGreybox" in config,
-            "Greybox default map is not configured")
+    require("GameDefaultMap=/Game/Maps/L_FrontierLobby" in config,
+            "Lobby default map is not configured")
+    require("MapsToCook=(FilePath=\"/Game/Maps/L_FrontierIndustrial\")" in config,
+            "Frontier Industrial is not included in packaged maps")
 
-python_script = ROOT / "Content/Python/generate_frontier_greybox.py"
-if python_script.exists():
-    try:
-        ast.parse(python_script.read_text(encoding="utf-8"), filename=str(python_script))
-    except SyntaxError as exc:
-        errors.append(f"Greybox generator Python syntax error: {exc}")
+for script_name in ("generate_frontier_greybox.py", "generate_frontier_lobby.py"):
+    python_script = ROOT / "Content/Python" / script_name
+    if python_script.exists():
+        try:
+            ast.parse(python_script.read_text(encoding="utf-8"), filename=str(python_script))
+        except SyntaxError as exc:
+            errors.append(f"{script_name} Python syntax error: {exc}")
 
 build_cs = ROOT / "Source/OperationFrontier/OperationFrontier.Build.cs"
 if build_cs.exists():

@@ -72,3 +72,17 @@ The intended single-player loop is:
 ## Explicit non-claims
 
 This procedural level is still a greybox built from engine primitive meshes. It is not a finished art-quality map. Source validation and a successful package do not prove the complete raid loop works; Gate 3 requires a real play session.
+
+
+## Out-of-raid economy slice
+
+The lobby Quartermaster exposes the local-profile economy through a native UI:
+- Select from catalog weapons, armor, ammunition and attachments, plus materials and medical supplies.
+- Enter a purchase quantity and buy into the stash using credits.
+- Enter a crafting batch count and craft using stored materials.
+- Preview unit purchase price, batch output and required ingredients.
+- View stash/material stacks and updated credit balance.
+- Reject unknown item IDs instead of allowing arbitrary prefix-matching items to be purchased or crafted.
+- Persist successful purchases and crafting transactions through the local SaveGame profile.
+
+This is a local single-player economy foundation. A production multiplayer release still needs account-backed server persistence, server-authoritative wallet/inventory transactions, trade/market rules and transaction audit logs.

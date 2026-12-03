@@ -65,9 +65,9 @@ if server_target.exists():
     require("Type = TargetType.Server" in server_target_text,
             "Dedicated Server target must use TargetType.Server")
 
-lobby_mode_header = ROOT / "Source/OperationFrontier/FrontierLobbyGameMode.h"
-if lobby_mode_header.exists():
-    lobby_mode_text = lobby_mode_header.read_text(encoding="utf-8")
+lobby_mode_cpp = ROOT / "Source/OperationFrontier/FrontierLobbyGameMode.cpp"
+if lobby_mode_cpp.exists():
+    lobby_mode_text = lobby_mode_cpp.read_text(encoding="utf-8")
     require("DefaultPawnClass = nullptr" in lobby_mode_text,
             "Lobby GameMode must not spawn a combat pawn")
 

@@ -22,6 +22,7 @@ except Exception as exc:
 
 required_files = [
     "Source/OperationFrontier/OperationFrontier.Build.cs",
+    "Source/OperationFrontierServer.Target.cs",
     "Source/OperationFrontier/FrontierCharacter.h",
     "Source/OperationFrontier/FrontierCharacter.cpp",
     "Source/OperationFrontier/FrontierEquipmentCatalog.h",
@@ -52,6 +53,12 @@ if health_header.exists():
             "EFrontierBodyPart must be declared exactly once")
     require(health_text.count("struct FFrontierBodyInjury") == 1,
             "FFrontierBodyInjury must be declared exactly once")
+
+server_target = ROOT / "Source/OperationFrontierServer.Target.cs"
+if server_target.exists():
+    server_target_text = server_target.read_text(encoding="utf-8")
+    require("Type = TargetType.Server" in server_target_text,
+            "Dedicated Server target must use TargetType.Server")
 
 game_mode_header = ROOT / "Source/OperationFrontier/FrontierGameMode.h"
 if game_mode_header.exists():

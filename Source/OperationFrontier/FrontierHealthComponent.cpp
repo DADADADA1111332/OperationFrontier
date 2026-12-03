@@ -19,8 +19,7 @@ void UFrontierHealthComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProper
 void UFrontierHealthComponent::BeginPlay()
 {
     Super::BeginPlay();
-    for (uint8 I = 0; I <= static_cast<uint8>(EFrontierBodyPart::RightLeg); ++I)
-        BodyInjuries.Add(static_cast<EFrontierBodyPart>(I), FFrontierBodyInjury());
+    BodyInjuries.SetNum(static_cast<int32>(EFrontierBodyPart::RightLeg) + 1);
 }
 
 void UFrontierHealthComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -35,12 +34,18 @@ void UFrontierHealthComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
     }
 }
 
-FFrontierBodyInjury& UFrontierHealthComponent::GetInjuryRef(EFrontierBodyPart Part) { return BodyInjuries.FindOrAdd(Part); }
+FFrontierBodyInjury& UFrontierHealthComponent::GetInjuryRef(EFrontierBodyPart Part)
+{
+    const int32 Index = static_cast<int32>(Part);
+    if (!BodyInjuries.IsValidIndex(Index)) BodyInjuries.SetNum(Index + 1);
+    return BodyInjuries[Index];
+}
+
 const FFrontierBodyInjury& UFrontierHealthComponent::GetInjury(EFrontierBodyPart Part) const
 {
     static const FFrontierBodyInjury Empty;
-    const FFrontierBodyInjury* Found = BodyInjuries.Find(Part);
-    return Found ? *Found : Empty;
+    const int32 Index = static_cast<int32>(Part);
+    return BodyInjuries.IsValidIndex(Index) ? BodyInjuries[Index] : Empty;
 }
 float UFrontierHealthComponent::GetInjurySeverity(EFrontierBodyPart Part) const { return GetInjury(Part).Severity; }
 float UFrontierHealthComponent::GetMovementPenalty() const
@@ -65,7 +70,7 @@ bool UFrontierHealthComponent::TreatWithBandage()
 {
     if (GetOwner() && !GetOwner()->HasAuthority()) return false;
     bool bChanged = false;
-    for (auto& Pair : BodyInjuries) { if (Pair.Value.bBleeding) bChanged = true; Pair.Value.bBleeding = false; }
+    for (FFrontierBodyInjury& Injury : BodyInjuries) { if (Injury.bBleeding) bChanged = true; Injury.bBleeding = false; }
     bAnyBleeding = false;
     return bChanged;
 }
@@ -85,11 +90,11 @@ bool UFrontierHealthComponent::TreatWithSurgeryKit()
 {
     if (GetOwner() && !GetOwner()->HasAuthority()) return false;
     bool bChanged = false;
-    for (auto& Pair : BodyInjuries)
+    for (FFrontierBodyInjury& Injury : BodyInjuries)
     {
-        if (Pair.Value.Severity > 0.0f || Pair.Value.bBleeding) bChanged = true;
-        Pair.Value.Severity = FMath::Max(0.0f, Pair.Value.Severity - 70.0f);
-        Pair.Value.bBleeding = false;
+        if (Injury.Severity > 0.0f || Injury.bBleeding) bChanged = true;
+        Injury.Severity = FMath::Max(0.0f, Injury.Severity - 70.0f);
+        Injury.bBleeding = false;
     }
     bAnyBleeding = false;
     return bChanged;

@@ -191,6 +191,7 @@ if tests.exists():
     require("OperationFrontier.Inventory.StackingAndRemoval" in test_source, "Inventory automation test is missing")
     require("OperationFrontier.Health.DamageAndDeath" in test_source, "Health automation test is missing")
     require("OperationFrontier.Equipment.CatalogAndArmor" in test_source, "Equipment automation test is missing")
+    require("OperationFrontier.Economy.CatalogValidationAndRecipes" in test_source, "Economy catalog automation test is missing")
 
 if errors:
     print("SOURCE VALIDATION FAILED")

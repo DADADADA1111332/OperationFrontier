@@ -15,6 +15,8 @@
 AFrontierCharacter::AFrontierCharacter()
 {
     PrimaryActorTick.bCanEverTick = true;
+    bReplicates = true;
+    SetReplicateMovement(true);
     GetCapsuleComponent()->InitCapsuleSize(42.0f, 96.0f);
     HealthComponent = CreateDefaultSubobject<UFrontierHealthComponent>(TEXT("HealthComponent"));
     InventoryComponent = CreateDefaultSubobject<UFrontierInventoryComponent>(TEXT("InventoryComponent"));

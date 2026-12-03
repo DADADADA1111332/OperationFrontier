@@ -29,7 +29,7 @@ protected:
     TObjectPtr<UBoxComponent> InteractionArea;
 
     UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category="Loot")
-    FName ItemId = FName(TEXT("ScrapMetal"));
+    FName ItemId = FName(TEXT("SCRAP_METAL"));
 
     UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category="Loot", meta=(ClampMin="1"))
     int32 RemainingQuantity = 4;

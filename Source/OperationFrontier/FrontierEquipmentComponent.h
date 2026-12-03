@@ -51,16 +51,16 @@ protected:
 private:
     UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
     FFrontierArmorState Helmet;
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
     FFrontierArmorState Vest;
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
     FName BackpackId = NAME_None;
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
     FName ChestRigId = NAME_None;
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
     FName HeadsetId = NAME_None;
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
     FName TacticalId = NAME_None;
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
     int32 InventoryBonusSlots = 0;
 };

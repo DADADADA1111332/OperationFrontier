@@ -20,7 +20,7 @@ void UFrontierFrontEndWidget::NativeConstruct()
 
     UVerticalBox* Menu = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("MainMenu"));
     UCanvasPanelSlot* MenuSlot = Canvas->AddChildToCanvas(Menu);
-    MenuSlot->SetAnchors(FAnchors(0.5f, 0.5f));
+    MenuSlot->SetAnchors(FAnchors(0.5f, 0.5f, 0.5f, 0.5f));
     MenuSlot->SetAlignment(FVector2D(0.5f, 0.5f));
     MenuSlot->SetPosition(FVector2D(0.0f, 0.0f));
     MenuSlot->SetAutoSize(true);
@@ -39,7 +39,7 @@ void UFrontierFrontEndWidget::NativeConstruct()
     Menu->AddChildToVerticalBox(Subtitle)->SetPadding(FMargin(0.0f, 0.0f, 0.0f, 20.0f));
 
     ProfileText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("ProfileSummary"));
-    if (const UFrontierGameInstance* Profile = GetGameInstance<UFrontierGameInstance>())
+    if (const UFrontierGameInstance* Profile = Cast<UFrontierGameInstance>(GetWorld() ? GetWorld()->GetGameInstance() : nullptr))
     {
         ProfileText->SetText(FText::FromString(FString::Printf(
             TEXT("CREDITS  %d     |     SUCCESSFUL EXTRACTIONS  %d     |     STASH STACKS  %d"),

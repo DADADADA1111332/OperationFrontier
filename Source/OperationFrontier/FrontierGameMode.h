@@ -5,6 +5,7 @@
 #include "FrontierGameMode.generated.h"
 
 class APlayerController;
+class AFrontierCharacter;
 
 UCLASS()
 class OPERATIONFRONTIER_API AFrontierGameMode : public AGameModeBase
@@ -22,8 +23,9 @@ public:
 
     virtual void PostLogin(APlayerController* NewPlayer) override;
 
+    /** Commit the inventory of the player who actually reached this extraction. */
     UFUNCTION(BlueprintCallable, Category="Raid")
-    void CompleteExtraction();
+    void CompleteExtraction(AFrontierCharacter* ExtractingPlayer);
 
     UFUNCTION(BlueprintPure, Category="Raid")
     bool HasExtractionCompleted() const { return bExtractionCompleted; }

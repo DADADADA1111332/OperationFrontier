@@ -120,9 +120,11 @@ void UFrontierFrontEndWidget::NativeConstruct()
 
     EconomyStatusText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("EconomyStatus"));
     EconomyStatusText->SetColorAndOpacity(FSlateColor(FLinearColor(0.75f, 0.86f, 0.90f, 1.0f)));
+    EconomyStatusText->SetAutoWrapText(true);
     Menu->AddChildToVerticalBox(EconomyStatusText)->SetPadding(FMargin(0.0f, 4.0f, 0.0f, 8.0f));
     StashSummaryText = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("StashSummary"));
     StashSummaryText->SetColorAndOpacity(FSlateColor(FLinearColor::White));
+    StashSummaryText->SetAutoWrapText(true);
     Menu->AddChildToVerticalBox(StashSummaryText);
     RefreshEconomySummary(FText::FromString(TEXT("Select an item to view its price and crafting options.")));
 }
@@ -156,7 +158,7 @@ void UFrontierFrontEndWidget::RefreshEconomySummary(const FText& Message)
     const UFrontierGameInstance* Profile = Cast<UFrontierGameInstance>(GetWorld() ? GetWorld()->GetGameInstance() : nullptr);
     if (!Profile) return;
     const FName ItemId = GetSelectedItemId();
-    const FString Detail = ItemId.IsNone() ? TEXT("Choose an item.") : FString::Printf(TEXT("%s | Purchase price: %d credits each"), *Profile->GetItemDisplayName(ItemId).ToString(), Profile->GetItemPrice(ItemId));
+    const FString Detail = ItemId.IsNone() ? TEXT("Choose an item.") : FString::Printf(TEXT("%s | Purchase: %d credits each\\n%s"), *Profile->GetItemDisplayName(ItemId).ToString(), Profile->GetItemPrice(ItemId), *Profile->GetCraftingRecipeDescription(ItemId).ToString());
     if (EconomyStatusText)
     {
         const FString Prefix = Message.IsEmpty() ? TEXT("") : Message.ToString() + TEXT("\\n");

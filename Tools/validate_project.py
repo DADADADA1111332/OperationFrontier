@@ -108,6 +108,12 @@ if economy_header.exists() and economy_cpp.exists():
             "Economy catalog validation and recipe display APIs are missing")
     require("!IsKnownEconomyItem(ItemId)" in economy_source,
             "Shop and crafting must reject unknown item IDs")
+    require("static_cast<int64>(Credits) + static_cast<int64>(Amount)" in economy_source,
+            "Credit rewards must widen arithmetic before addition")
+    require("const int64 TotalCost" in economy_source and "static_cast<int64>(UnitPrice) * static_cast<int64>(Quantity)" in economy_source,
+            "Purchase totals must use overflow-safe 64-bit arithmetic")
+    require("Quantity > 999" in economy_source and "Quantity > 99" in economy_source,
+            "Purchase and crafting quantity limits are missing")
 
 front_end_cpp = ROOT / "Source/OperationFrontier/FrontierFrontEndWidget.cpp"
 if front_end_cpp.exists():

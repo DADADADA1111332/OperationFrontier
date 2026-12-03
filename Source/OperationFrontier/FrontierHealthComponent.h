@@ -72,7 +72,7 @@ private:
     FFrontierBodyInjury& GetInjuryRef(EFrontierBodyPart Part);
     const FFrontierBodyInjury& GetInjury(EFrontierBodyPart Part) const;
     UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Medical", meta=(AllowPrivateAccess="true"))
-    TMap<EFrontierBodyPart, FFrontierBodyInjury> BodyInjuries;
+    TArray<FFrontierBodyInjury> BodyInjuries;
     UPROPERTY(Replicated)
     bool bAnyBleeding = false;
     float BleedTickAccumulator = 0.0f;

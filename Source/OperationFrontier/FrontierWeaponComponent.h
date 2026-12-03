@@ -65,26 +65,40 @@ protected:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Weapon", meta=(ClampMin="1"))
     int32 MagazineCapacity = 30;
 
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Weapon")
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Weapon")
     int32 MagazineAmmo = 30;
 
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Weapon")
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Weapon")
     int32 ReserveAmmo = 120;
 
 private:
     virtual void BeginPlay() override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     void FireShot();
     void FinishReload();
 
-    FTimerHandle FireTimerHandle;
-    FTimerHandle ReloadTimerHandle;
-    bool bWantsToFire = false;
-    bool bIsReloading = false;
+    UFUNCTION(Server, Reliable)
+    void ServerStartFire();
+
+    UFUNCTION(Server, Reliable)
+    void ServerStopFire();
+
+    UFUNCTION(Server, Reliable)
+    void ServerReload();
+
+    UPROPERTY(Replicated)
     FName CurrentWeaponId = FName(TEXT("AR_RANGER"));
+
+    UPROPERTY(Replicated)
     FName CurrentAmmoId = FName(TEXT("AMMO_556_BALL"));
+
     FName CurrentCaliber = FName(TEXT("5.56x45"));
     int32 ArmorPenetration = 2;
     int32 AmmoTier = 2;
     float AmmoDamageMultiplier = 1.0f;
     float AttachmentDamageMultiplier = 1.0f;
+    FTimerHandle FireTimerHandle;
+    FTimerHandle ReloadTimerHandle;
+    bool bWantsToFire = false;
+    bool bIsReloading = false;
 };

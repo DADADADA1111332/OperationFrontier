@@ -43,7 +43,7 @@ public:
     int32 GetCapacity() const { return SlotCapacity + BonusCapacity; }
 
     UFUNCTION(BlueprintCallable, Category="Inventory")
-    void SetBonusCapacity(int32 NewBonusCapacity) { BonusCapacity = FMath::Max(0, NewBonusCapacity); }
+    void SetBonusCapacity(int32 NewBonusCapacity);
 
     UFUNCTION(BlueprintPure, Category="Inventory")
     TArray<FFrontierInventoryEntry> GetItems() const { return Items; }
@@ -52,12 +52,14 @@ public:
     void ClearInventory();
 
 protected:
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Inventory", meta=(ClampMin="1"))
     int32 SlotCapacity = 24;
 
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Inventory")
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Inventory")
     int32 BonusCapacity = 0;
 
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Inventory")
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Inventory")
     TArray<FFrontierInventoryEntry> Items;
 };

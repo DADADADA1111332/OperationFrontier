@@ -7,6 +7,8 @@
 AFrontierEnemyCharacter::AFrontierEnemyCharacter()
 {
     PrimaryActorTick.bCanEverTick = false;
+    bReplicates = true;
+    SetReplicateMovement(true);
     HealthComponent = CreateDefaultSubobject<UFrontierHealthComponent>(TEXT("HealthComponent"));
     AIControllerClass = AFrontierEnemyAIController::StaticClass();
     AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;

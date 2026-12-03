@@ -59,19 +59,21 @@ public:
 
 protected:
     virtual void BeginPlay() override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Health", meta=(ClampMin="1.0"))
     float MaximumHealth = 100.0f;
 
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Health")
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Health")
     float CurrentHealth = 100.0f;
 
 private:
     void AddInjury(EFrontierBodyPart Part, float Damage, bool bHeadshot);
     FFrontierBodyInjury& GetInjuryRef(EFrontierBodyPart Part);
     const FFrontierBodyInjury& GetInjury(EFrontierBodyPart Part) const;
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Medical", meta=(AllowPrivateAccess="true"))
-    TMap<EFrontierBodyPart, FFrontierBodyInjury> BodyInjuries;
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Medical", meta=(AllowPrivateAccess="true"))
+    TArray<FFrontierBodyInjury> BodyInjuries;
+    UPROPERTY(Replicated)
     bool bAnyBleeding = false;
     float BleedTickAccumulator = 0.0f;
     bool bDeathEventSent = false;

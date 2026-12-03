@@ -45,19 +45,22 @@ public:
     UFUNCTION(BlueprintCallable, Category="Equipment")
     float ApplyArmorMitigation(float IncomingDamage, int32 ArmorPenetration, bool bHeadshot);
 
+protected:
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
 private:
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
     FFrontierArmorState Helmet;
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
     FFrontierArmorState Vest;
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
     FName BackpackId = NAME_None;
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
     FName ChestRigId = NAME_None;
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
     FName HeadsetId = NAME_None;
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
     FName TacticalId = NAME_None;
-    UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
+    UPROPERTY(Replicated, VisibleInstanceOnly, BlueprintReadOnly, Category="Equipment", meta=(AllowPrivateAccess="true"))
     int32 InventoryBonusSlots = 0;
 };

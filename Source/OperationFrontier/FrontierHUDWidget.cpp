@@ -143,7 +143,7 @@ void UFrontierHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTi
             if (It->IsExtractingActor(Player))
             {
                 ContextText->SetText(FText::FromString(FString::Printf(
-                    TEXT("EXTRACTION IN PROGRESS: %.0f SECONDS"), It->GetRemainingExtractionTime())));
+                    TEXT("EXTRACTION IN PROGRESS: %.0f SECONDS"), It->GetRemainingExtractionTime(Player))));
                 bShowingPrompt = true;
                 break;
             }

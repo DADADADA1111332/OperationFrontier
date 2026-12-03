@@ -1,5 +1,6 @@
 #include "FrontierGameInstance.h"
 #include "FrontierGameUserSettings.h"
+#include "FrontierEquipmentCatalog.h"
 
 #include "FrontierSaveGame.h"
 #include "Kismet/GameplayStatics.h"
@@ -35,6 +36,7 @@ void UFrontierGameInstance::LoadProfile()
 
 int32 UFrontierGameInstance::GetItemPrice(FName ItemId) const
 {
+    if (!IsKnownEconomyItem(ItemId)) return 0;
     const FString Id = ItemId.ToString();
     if (Id.StartsWith(TEXT("AR_")) || Id.StartsWith(TEXT("DMR_")) || Id.StartsWith(TEXT("SNIPER_")) || Id.StartsWith(TEXT("SHOTGUN_")) || Id.StartsWith(TEXT("LMG_"))) return 4200;
     if (Id.StartsWith(TEXT("SMG_")) || Id.StartsWith(TEXT("PISTOL_"))) return 2600;
@@ -53,17 +55,92 @@ int32 UFrontierGameInstance::GetItemPrice(FName ItemId) const
     return 0;
 }
 
+bool UFrontierGameInstance::IsKnownEconomyItem(FName ItemId) const
+{
+    if (ItemId.IsNone()) return false;
+    FFrontierWeaponDefinition Weapon;
+    if (UFrontierEquipmentCatalog::FindWeapon(ItemId, Weapon)) return true;
+    FFrontierArmorDefinition Armor;
+    if (UFrontierEquipmentCatalog::FindArmor(ItemId, Armor)) return true;
+    for (const FFrontierAttachmentDefinition& Entry : UFrontierEquipmentCatalog::GetAttachments()) if (Entry.Id == ItemId) return true;
+    for (const FFrontierAmmoDefinition& Entry : UFrontierEquipmentCatalog::GetAmmo()) if (Entry.Id == ItemId) return true;
+    static const TSet<FName> UtilityItems = {
+        FName(TEXT("SCRAP_METAL")), FName(TEXT("POLYMER")), FName(TEXT("ELECTRONICS")), FName(TEXT("CHEMICALS")),
+        FName(TEXT("MEDKIT")), FName(TEXT("ARMOR_REPAIR_KIT")), FName(TEXT("HELMET_REPAIR_KIT")),
+        FName(TEXT("BANDAGE")), FName(TEXT("SPLINT")), FName(TEXT("SURGERY_KIT"))
+    };
+    return UtilityItems.Contains(ItemId);
+}
+
+FText UFrontierGameInstance::GetItemDisplayName(FName ItemId) const
+{
+    FFrontierWeaponDefinition Weapon;
+    if (UFrontierEquipmentCatalog::FindWeapon(ItemId, Weapon)) return Weapon.DisplayName;
+    FFrontierArmorDefinition Armor;
+    if (UFrontierEquipmentCatalog::FindArmor(ItemId, Armor)) return Armor.DisplayName;
+    for (const FFrontierAttachmentDefinition& Entry : UFrontierEquipmentCatalog::GetAttachments()) if (Entry.Id == ItemId) return Entry.DisplayName;
+    for (const FFrontierAmmoDefinition& Entry : UFrontierEquipmentCatalog::GetAmmo()) if (Entry.Id == ItemId) return Entry.DisplayName;
+    static const TMap<FName, FText> Names = {
+        {FName(TEXT("SCRAP_METAL")), FText::FromString(TEXT("Scrap Metal"))},
+        {FName(TEXT("POLYMER")), FText::FromString(TEXT("Polymer"))},
+        {FName(TEXT("ELECTRONICS")), FText::FromString(TEXT("Electronics"))},
+        {FName(TEXT("CHEMICALS")), FText::FromString(TEXT("Chemicals"))},
+        {FName(TEXT("MEDKIT")), FText::FromString(TEXT("Medical Kit"))},
+        {FName(TEXT("ARMOR_REPAIR_KIT")), FText::FromString(TEXT("Armor Repair Kit"))},
+        {FName(TEXT("HELMET_REPAIR_KIT")), FText::FromString(TEXT("Helmet Repair Kit"))},
+        {FName(TEXT("BANDAGE")), FText::FromString(TEXT("Bandage"))},
+        {FName(TEXT("SPLINT")), FText::FromString(TEXT("Splint"))},
+        {FName(TEXT("SURGERY_KIT")), FText::FromString(TEXT("Surgery Kit"))}
+    };
+    if (const FText* Name = Names.Find(ItemId)) return *Name;
+    return FText::FromName(ItemId);
+}
+FText UFrontierGameInstance::GetCraftingRecipeDescription(FName ItemId) const
+{
+    if (!IsKnownEconomyItem(ItemId)) return FText::FromString(TEXT("Unknown item."));
+    const FString Id = ItemId.ToString();
+    TArray<FString> Parts;
+    int32 Output = 1;
+    if (Id.StartsWith(TEXT("AMMO_")))
+    {
+        const bool bHeavy = Id == TEXT("AMMO_338_AP") || Id == TEXT("AMMO_12G_SLUG") || Id == TEXT("AMMO_12G_BUCK");
+        Output = bHeavy ? 10 : 30;
+        int32 Tier = 1;
+        if (Id == TEXT("AMMO_556_AP") || Id == TEXT("AMMO_545_AP") || Id == TEXT("AMMO_65_MATCH") || Id == TEXT("AMMO_308_MATCH")) Tier = 4;
+        else if (Id == TEXT("AMMO_762_AP")) Tier = 5;
+        else if (Id == TEXT("AMMO_338_AP")) Tier = 6;
+        else if (Id == TEXT("AMMO_9MM_AP") || Id == TEXT("AMMO_46_AP") || Id == TEXT("AMMO_57_FMJ")) Tier = 3;
+        else if (Id == TEXT("AMMO_762_BALL") || Id == TEXT("AMMO_12G_SLUG")) Tier = 2;
+        else if (Id == TEXT("AMMO_45_AP")) Tier = 2;
+        if (Tier <= 2) { Parts.Add(FString::Printf(TEXT("Scrap Metal x%d"), bHeavy ? 3 : 2)); Parts.Add(FString::Printf(TEXT("Chemicals x%d"), bHeavy ? 4 : 3)); }
+        else if (Tier <= 4) { Parts.Add(FString::Printf(TEXT("Scrap Metal x%d"), bHeavy ? 6 : 4)); Parts.Add(FString::Printf(TEXT("Chemicals x%d"), bHeavy ? 8 : 6)); Parts.Add(TEXT("Electronics x1")); }
+        else { Parts.Add(TEXT("Scrap Metal x9")); Parts.Add(TEXT("Chemicals x12")); Parts.Add(TEXT("Electronics x2")); Parts.Add(TEXT("Polymer x2")); }
+    }
+    else if (Id.StartsWith(TEXT("AR_")) || Id.StartsWith(TEXT("DMR_")) || Id.StartsWith(TEXT("SNIPER_")) || Id.StartsWith(TEXT("SHOTGUN_")) || Id.StartsWith(TEXT("LMG_")) || Id.StartsWith(TEXT("SMG_")) || Id.StartsWith(TEXT("PISTOL_"))) { Parts = { TEXT("Scrap Metal x12"), TEXT("Polymer x6"), TEXT("Electronics x3") }; }
+    else if (Id.StartsWith(TEXT("HELMET_")) || Id.StartsWith(TEXT("VEST_"))) { Parts = { TEXT("Scrap Metal x8"), TEXT("Polymer x10"), TEXT("Electronics x1") }; }
+    else if (Id.StartsWith(TEXT("OPTIC_")) || Id.StartsWith(TEXT("MUZZLE_")) || Id.StartsWith(TEXT("GRIP_")) || Id.StartsWith(TEXT("STOCK_")) || Id.StartsWith(TEXT("MAG_")) || Id.StartsWith(TEXT("LIGHT_"))) { Parts = { TEXT("Scrap Metal x4"), TEXT("Polymer x3"), TEXT("Electronics x4") }; }
+    else if (Id == TEXT("MEDKIT")) { Parts = { TEXT("Chemicals x4"), TEXT("Polymer x2") }; }
+    else if (Id == TEXT("ARMOR_REPAIR_KIT") || Id == TEXT("HELMET_REPAIR_KIT")) { Parts = { TEXT("Scrap Metal x3"), TEXT("Polymer x3") }; }
+    else if (Id == TEXT("BANDAGE")) { Parts = { TEXT("Chemicals x2"), TEXT("Polymer x1") }; }
+    else if (Id == TEXT("SPLINT")) { Parts = { TEXT("Scrap Metal x2"), TEXT("Polymer x2") }; }
+    else if (Id == TEXT("SURGERY_KIT")) { Parts = { TEXT("Chemicals x6"), TEXT("Polymer x4"), TEXT("Electronics x1") }; }
+    else return FText::FromString(TEXT("Raw material / not craftable."));
+    return FText::FromString(FString::Printf(TEXT("Output: %d per batch | Materials: %s"), Output, *FString::Join(Parts, TEXT(", "))));
+}
 bool UFrontierGameInstance::AddCredits(int32 Amount)
 {
     if (Amount <= 0) return false;
-    Credits = FMath::Clamp(Credits + Amount, 0, 2000000000);
+    // Widen before addition so a large reward cannot overflow signed int32.
+    Credits = static_cast<int32>(FMath::Clamp<int64>(static_cast<int64>(Credits) + static_cast<int64>(Amount), 0LL, 2000000000LL));
     return SaveProfile();
 }
 
 bool UFrontierGameInstance::BuyItem(FName ItemId, int32 Quantity)
 {
     const int32 UnitPrice = GetItemPrice(ItemId);
-    if (UnitPrice <= 0 || Quantity <= 0 || Quantity > 999 || Credits < UnitPrice * Quantity) return false;
+    if (!IsKnownEconomyItem(ItemId) || UnitPrice <= 0 || Quantity <= 0 || Quantity > 999) return false;
+    const int64 TotalCost = static_cast<int64>(UnitPrice) * static_cast<int64>(Quantity);
+    if (TotalCost > static_cast<int64>(Credits)) return false;
     const TArray<FFrontierInventoryEntry> Previous = StashItems;
     const int32 PreviousCredits = Credits;
     FFrontierInventoryEntry Purchased; Purchased.ItemId = ItemId; Purchased.Quantity = Quantity; Purchased.MaxStack = 30;
@@ -75,14 +152,14 @@ bool UFrontierGameInstance::BuyItem(FName ItemId, int32 Quantity)
         if (Remaining <= 0) break;
     }
     while (Remaining > 0) { FFrontierInventoryEntry NewEntry = Purchased; NewEntry.Quantity = FMath::Min(Remaining, NewEntry.MaxStack); Remaining -= NewEntry.Quantity; StashItems.Add(NewEntry); }
-    Credits -= UnitPrice * Quantity;
+    Credits -= static_cast<int32>(TotalCost);
     if (SaveProfile()) return true;
     StashItems = Previous; Credits = PreviousCredits; return false;
 }
 
 bool UFrontierGameInstance::CraftItem(FName ItemId, int32 Quantity)
 {
-    if (Quantity <= 0 || Quantity > 99 || GetItemPrice(ItemId) <= 0) return false;
+    if (!IsKnownEconomyItem(ItemId) || Quantity <= 0 || Quantity > 99 || GetItemPrice(ItemId) <= 0) return false;
 
     TArray<FFrontierInventoryEntry> Costs;
     auto Cost = [&Costs](const TCHAR* Id, int32 Count)

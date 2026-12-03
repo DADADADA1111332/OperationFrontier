@@ -8,6 +8,7 @@
 class UBoxComponent;
 class USceneComponent;
 class UPrimitiveComponent;
+class AFrontierCharacter;
 
 UCLASS()
 class OPERATIONFRONTIER_API AFrontierExtractionZone : public AActor
@@ -21,7 +22,7 @@ public:
     bool IsExtractingActor(const AActor* Actor) const;
 
     UFUNCTION(BlueprintPure, Category="Extraction")
-    float GetRemainingExtractionTime() const;
+    float GetRemainingExtractionTime(const AActor* Actor) const;
 
 protected:
     virtual void BeginPlay() override;
@@ -44,8 +45,7 @@ private:
     void HandleEndOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
         UPrimitiveComponent* OtherComp, int32 OtherBodyIndex);
 
-    void FinishExtraction();
+    void FinishExtraction(TWeakObjectPtr<AActor> ExtractingActor);
 
-    FTimerHandle ExtractionTimerHandle;
-    TWeakObjectPtr<AActor> ExtractingActor;
+    TMap<TWeakObjectPtr<AActor>, FTimerHandle> ExtractionTimers;
 };

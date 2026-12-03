@@ -1,14 +1,29 @@
 #include "FrontierEquipmentComponent.h"
 #include "FrontierInventoryComponent.h"
 #include "GameFramework/Actor.h"
+#include "Net/UnrealNetwork.h"
 
 UFrontierEquipmentComponent::UFrontierEquipmentComponent()
 {
     PrimaryComponentTick.bCanEverTick = false;
+    SetIsReplicatedByDefault(true);
+}
+
+void UFrontierEquipmentComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(UFrontierEquipmentComponent, Helmet);
+    DOREPLIFETIME(UFrontierEquipmentComponent, Vest);
+    DOREPLIFETIME(UFrontierEquipmentComponent, BackpackId);
+    DOREPLIFETIME(UFrontierEquipmentComponent, ChestRigId);
+    DOREPLIFETIME(UFrontierEquipmentComponent, HeadsetId);
+    DOREPLIFETIME(UFrontierEquipmentComponent, TacticalId);
+    DOREPLIFETIME(UFrontierEquipmentComponent, InventoryBonusSlots);
 }
 
 bool UFrontierEquipmentComponent::EquipArmor(FName ArmorId)
 {
+    if (GetOwner() && !GetOwner()->HasAuthority()) return false;
     FFrontierArmorDefinition Definition;
     if (!UFrontierEquipmentCatalog::FindArmor(ArmorId, Definition))
     {
@@ -24,6 +39,7 @@ bool UFrontierEquipmentComponent::EquipArmor(FName ArmorId)
 
 bool UFrontierEquipmentComponent::EquipGear(EFrontierGearSlot Slot, FName GearId)
 {
+    if (GetOwner() && !GetOwner()->HasAuthority()) return false;
     if (GearId.IsNone())
     {
         return false;
@@ -77,6 +93,7 @@ FName UFrontierEquipmentComponent::GetEquippedGear(EFrontierGearSlot Slot) const
 
 float UFrontierEquipmentComponent::RepairArmor(bool bHelmet, float RepairAmount)
 {
+    if (GetOwner() && !GetOwner()->HasAuthority()) return 0.0f;
     if (RepairAmount <= 0.0f) return 0.0f;
     FFrontierArmorState& State = bHelmet ? Helmet : Vest;
     if (State.ItemId.IsNone() || State.MaximumDurability <= 0.0f) return 0.0f;
@@ -87,6 +104,7 @@ float UFrontierEquipmentComponent::RepairArmor(bool bHelmet, float RepairAmount)
 
 float UFrontierEquipmentComponent::ApplyArmorMitigation(float IncomingDamage, int32 ArmorPenetration, bool bHeadshot)
 {
+    if (GetOwner() && !GetOwner()->HasAuthority()) return IncomingDamage;
     if (IncomingDamage <= 0.0f)
     {
         return 0.0f;

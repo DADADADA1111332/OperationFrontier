@@ -8,6 +8,7 @@ class UFrontierHealthComponent;
 class UFrontierInventoryComponent;
 class UFrontierWeaponComponent;
 class UFrontierEquipmentComponent;
+class AFrontierLootContainer;
 
 UCLASS()
 class OPERATIONFRONTIER_API AFrontierCharacter : public ACharacter
@@ -52,10 +53,22 @@ protected:
     void HandleSplint();
     void HandleSurgeryKit();
     void HandleInteract();
+
+    UFUNCTION(Server, Reliable)
+    void ServerTryLootContainer(AFrontierLootContainer* Container);
+
+    UFUNCTION(Server, Reliable)
+    void ServerUseMedicalItem(FName ItemId);
     UFUNCTION()
     void HandlePlayerDeath();
+
+    UFUNCTION()
+    void OnRep_Dead();
+
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     void UpdateMovementState(float DeltaSeconds);
 
+    UPROPERTY(ReplicatedUsing=OnRep_Dead)
     bool bIsDead = false;
     bool bIsSprinting = false;
     bool bIsCrouching = false;

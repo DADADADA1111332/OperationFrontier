@@ -1,4 +1,5 @@
 #include "FrontierCharacter.h"
+#include "Net/UnrealNetwork.h"
 #include "FrontierHealthComponent.h"
 #include "FrontierInventoryComponent.h"
 #include "FrontierWeaponComponent.h"
@@ -15,6 +16,8 @@
 AFrontierCharacter::AFrontierCharacter()
 {
     PrimaryActorTick.bCanEverTick = true;
+    bReplicates = true;
+    SetReplicateMovement(true);
     GetCapsuleComponent()->InitCapsuleSize(42.0f, 96.0f);
     HealthComponent = CreateDefaultSubobject<UFrontierHealthComponent>(TEXT("HealthComponent"));
     InventoryComponent = CreateDefaultSubobject<UFrontierInventoryComponent>(TEXT("InventoryComponent"));
@@ -39,13 +42,13 @@ void AFrontierCharacter::BeginPlay()
     {
         HealthComponent->OnDeath.AddDynamic(this, &AFrontierCharacter::HandlePlayerDeath);
     }
-    if (EquipmentComponent)
+    if (HasAuthority() && EquipmentComponent)
     {
         EquipmentComponent->EquipArmor(FName(TEXT("HELMET_PATROL")));
         EquipmentComponent->EquipArmor(FName(TEXT("VEST_TACTICAL")));
         EquipmentComponent->EquipGear(EFrontierGearSlot::Backpack, FName(TEXT("BAG_SCOUT")));
     }
-    if (InventoryComponent)
+    if (HasAuthority() && InventoryComponent)
     {
         InventoryComponent->AddItem(FName(TEXT("MEDKIT")), 2, 3);
         InventoryComponent->AddItem(FName(TEXT("ARMOR_REPAIR_KIT")), 1, 2);
@@ -170,6 +173,7 @@ void AFrontierCharacter::HandleReload()
 
 void AFrontierCharacter::HandleUseMedkit()
 {
+    if (!HasAuthority()) { ServerUseMedicalItem(FName(TEXT("MEDKIT"))); return; }
     if (bIsDead || !HealthComponent || !InventoryComponent || !HealthComponent->IsAlive()) return;
     if (HealthComponent->GetHealth() >= HealthComponent->GetMaximumHealth()) return;
     const FName MedkitItemId(TEXT("MEDKIT"));
@@ -180,6 +184,7 @@ void AFrontierCharacter::HandleUseMedkit()
 
 void AFrontierCharacter::HandleRepairVest()
 {
+    if (!HasAuthority()) { ServerUseMedicalItem(FName(TEXT("ARMOR_REPAIR_KIT"))); return; }
     if (bIsDead || !EquipmentComponent || !InventoryComponent) return;
     const FName Kit(TEXT("ARMOR_REPAIR_KIT"));
     if (InventoryComponent->GetItemCount(Kit) <= 0) return;
@@ -188,6 +193,7 @@ void AFrontierCharacter::HandleRepairVest()
 
 void AFrontierCharacter::HandleRepairHelmet()
 {
+    if (!HasAuthority()) { ServerUseMedicalItem(FName(TEXT("HELMET_REPAIR_KIT"))); return; }
     if (bIsDead || !EquipmentComponent || !InventoryComponent) return;
     const FName Kit(TEXT("HELMET_REPAIR_KIT"));
     if (InventoryComponent->GetItemCount(Kit) <= 0) return;
@@ -196,16 +202,19 @@ void AFrontierCharacter::HandleRepairHelmet()
 
 void AFrontierCharacter::HandleBandage()
 {
+    if (!HasAuthority()) { ServerUseMedicalItem(FName(TEXT("BANDAGE"))); return; }
     const FName Id(TEXT("BANDAGE"));
     if (!bIsDead && HealthComponent && InventoryComponent && InventoryComponent->GetItemCount(Id) > 0 && HealthComponent->TreatWithBandage()) InventoryComponent->RemoveItem(Id, 1);
 }
 void AFrontierCharacter::HandleSplint()
 {
+    if (!HasAuthority()) { ServerUseMedicalItem(FName(TEXT("SPLINT"))); return; }
     const FName Id(TEXT("SPLINT"));
     if (!bIsDead && HealthComponent && InventoryComponent && InventoryComponent->GetItemCount(Id) > 0 && HealthComponent->TreatWithSplint()) InventoryComponent->RemoveItem(Id, 1);
 }
 void AFrontierCharacter::HandleSurgeryKit()
 {
+    if (!HasAuthority()) { ServerUseMedicalItem(FName(TEXT("SURGERY_KIT"))); return; }
     const FName Id(TEXT("SURGERY_KIT"));
     if (!bIsDead && HealthComponent && InventoryComponent && InventoryComponent->GetItemCount(Id) > 0 && HealthComponent->TreatWithSurgeryKit()) InventoryComponent->RemoveItem(Id, 1);
 }
@@ -221,7 +230,56 @@ void AFrontierCharacter::HandleInteract()
     {
         if (AFrontierLootContainer* Container = Cast<AFrontierLootContainer>(Hit.GetActor()))
         {
-            Container->TryLoot(this);
+            if (HasAuthority()) Container->TryLoot(this);
+            else ServerTryLootContainer(Container);
+        }
+    }
+}
+
+void AFrontierCharacter::ServerTryLootContainer_Implementation(AFrontierLootContainer* Container)
+{
+    if (!IsValid(Container) || !FirstPersonCamera ||
+        FVector::DistSquared(GetActorLocation(), Container->GetActorLocation()) > FMath::Square(350.0f))
+    {
+        return;
+    }
+
+    const FVector Start = FirstPersonCamera->GetComponentLocation();
+    const FVector End = Start + FirstPersonCamera->GetForwardVector() * 250.0f;
+    FHitResult Hit;
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(FrontierServerLootValidation), false, this);
+    if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params) &&
+        Hit.GetActor() == Container)
+    {
+        Container->TryLoot(this);
+    }
+}
+
+void AFrontierCharacter::ServerUseMedicalItem_Implementation(FName ItemId)
+{
+    if (ItemId == FName(TEXT("MEDKIT"))) HandleUseMedkit();
+    else if (ItemId == FName(TEXT("ARMOR_REPAIR_KIT"))) HandleRepairVest();
+    else if (ItemId == FName(TEXT("HELMET_REPAIR_KIT"))) HandleRepairHelmet();
+    else if (ItemId == FName(TEXT("BANDAGE"))) HandleBandage();
+    else if (ItemId == FName(TEXT("SPLINT"))) HandleSplint();
+    else if (ItemId == FName(TEXT("SURGERY_KIT"))) HandleSurgeryKit();
+}
+
+void AFrontierCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(AFrontierCharacter, bIsDead);
+}
+
+void AFrontierCharacter::OnRep_Dead()
+{
+    if (bIsDead)
+    {
+        StopSprint();
+        GetCharacterMovement()->DisableMovement();
+        if (AController* PlayerController = GetController())
+        {
+            DisableInput(Cast<APlayerController>(PlayerController));
         }
     }
 }

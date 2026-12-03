@@ -1,4 +1,5 @@
 #include "FrontierCharacter.h"
+#include "Net/UnrealNetwork.h"
 #include "FrontierHealthComponent.h"
 #include "FrontierInventoryComponent.h"
 #include "FrontierWeaponComponent.h"
@@ -41,13 +42,13 @@ void AFrontierCharacter::BeginPlay()
     {
         HealthComponent->OnDeath.AddDynamic(this, &AFrontierCharacter::HandlePlayerDeath);
     }
-    if (EquipmentComponent)
+    if (HasAuthority() && EquipmentComponent)
     {
         EquipmentComponent->EquipArmor(FName(TEXT("HELMET_PATROL")));
         EquipmentComponent->EquipArmor(FName(TEXT("VEST_TACTICAL")));
         EquipmentComponent->EquipGear(EFrontierGearSlot::Backpack, FName(TEXT("BAG_SCOUT")));
     }
-    if (InventoryComponent)
+    if (HasAuthority() && InventoryComponent)
     {
         InventoryComponent->AddItem(FName(TEXT("MEDKIT")), 2, 3);
         InventoryComponent->AddItem(FName(TEXT("ARMOR_REPAIR_KIT")), 1, 2);
@@ -237,11 +238,21 @@ void AFrontierCharacter::HandleInteract()
 
 void AFrontierCharacter::ServerTryLootContainer_Implementation(AFrontierLootContainer* Container)
 {
-    if (!IsValid(Container) || FVector::DistSquared(GetActorLocation(), Container->GetActorLocation()) > FMath::Square(350.0f))
+    if (!IsValid(Container) || !FirstPersonCamera ||
+        FVector::DistSquared(GetActorLocation(), Container->GetActorLocation()) > FMath::Square(350.0f))
     {
         return;
     }
-    Container->TryLoot(this);
+
+    const FVector Start = FirstPersonCamera->GetComponentLocation();
+    const FVector End = Start + FirstPersonCamera->GetForwardVector() * 250.0f;
+    FHitResult Hit;
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(FrontierServerLootValidation), false, this);
+    if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params) &&
+        Hit.GetActor() == Container)
+    {
+        Container->TryLoot(this);
+    }
 }
 
 void AFrontierCharacter::ServerUseMedicalItem_Implementation(FName ItemId)
@@ -252,6 +263,25 @@ void AFrontierCharacter::ServerUseMedicalItem_Implementation(FName ItemId)
     else if (ItemId == FName(TEXT("BANDAGE"))) HandleBandage();
     else if (ItemId == FName(TEXT("SPLINT"))) HandleSplint();
     else if (ItemId == FName(TEXT("SURGERY_KIT"))) HandleSurgeryKit();
+}
+
+void AFrontierCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(AFrontierCharacter, bIsDead);
+}
+
+void AFrontierCharacter::OnRep_Dead()
+{
+    if (bIsDead)
+    {
+        StopSprint();
+        GetCharacterMovement()->DisableMovement();
+        if (AController* PlayerController = GetController())
+        {
+            DisableInput(Cast<APlayerController>(PlayerController));
+        }
+    }
 }
 
 void AFrontierCharacter::HandlePlayerDeath()

@@ -95,6 +95,38 @@ FText UFrontierGameInstance::GetItemDisplayName(FName ItemId) const
     if (const FText* Name = Names.Find(ItemId)) return *Name;
     return FText::FromName(ItemId);
 }
+FText UFrontierGameInstance::GetCraftingRecipeDescription(FName ItemId) const
+{
+    if (!IsKnownEconomyItem(ItemId)) return FText::FromString(TEXT("Unknown item."));
+    const FString Id = ItemId.ToString();
+    TArray<FString> Parts;
+    int32 Output = 1;
+    if (Id.StartsWith(TEXT("AMMO_")))
+    {
+        const bool bHeavy = Id == TEXT("AMMO_338_AP") || Id == TEXT("AMMO_12G_SLUG") || Id == TEXT("AMMO_12G_BUCK");
+        Output = bHeavy ? 10 : 30;
+        int32 Tier = 1;
+        if (Id == TEXT("AMMO_556_AP") || Id == TEXT("AMMO_545_AP") || Id == TEXT("AMMO_65_MATCH") || Id == TEXT("AMMO_308_MATCH")) Tier = 4;
+        else if (Id == TEXT("AMMO_762_AP")) Tier = 5;
+        else if (Id == TEXT("AMMO_338_AP")) Tier = 6;
+        else if (Id == TEXT("AMMO_9MM_AP") || Id == TEXT("AMMO_46_AP") || Id == TEXT("AMMO_57_FMJ")) Tier = 3;
+        else if (Id == TEXT("AMMO_762_BALL") || Id == TEXT("AMMO_12G_SLUG")) Tier = 2;
+        else if (Id == TEXT("AMMO_45_AP")) Tier = 2;
+        if (Tier <= 2) { Parts.Add(FString::Printf(TEXT("Scrap Metal x%d"), bHeavy ? 3 : 2)); Parts.Add(FString::Printf(TEXT("Chemicals x%d"), bHeavy ? 4 : 3)); }
+        else if (Tier <= 4) { Parts.Add(FString::Printf(TEXT("Scrap Metal x%d"), bHeavy ? 6 : 4)); Parts.Add(FString::Printf(TEXT("Chemicals x%d"), bHeavy ? 8 : 6)); Parts.Add(TEXT("Electronics x1")); }
+        else { Parts.Add(TEXT("Scrap Metal x9")); Parts.Add(TEXT("Chemicals x12")); Parts.Add(TEXT("Electronics x2")); Parts.Add(TEXT("Polymer x2")); }
+    }
+    else if (Id.StartsWith(TEXT("AR_")) || Id.StartsWith(TEXT("DMR_")) || Id.StartsWith(TEXT("SNIPER_")) || Id.StartsWith(TEXT("SHOTGUN_")) || Id.StartsWith(TEXT("LMG_")) || Id.StartsWith(TEXT("SMG_")) || Id.StartsWith(TEXT("PISTOL_"))) { Parts = { TEXT("Scrap Metal x12"), TEXT("Polymer x6"), TEXT("Electronics x3") }; }
+    else if (Id.StartsWith(TEXT("HELMET_")) || Id.StartsWith(TEXT("VEST_"))) { Parts = { TEXT("Scrap Metal x8"), TEXT("Polymer x10"), TEXT("Electronics x1") }; }
+    else if (Id.StartsWith(TEXT("OPTIC_")) || Id.StartsWith(TEXT("MUZZLE_")) || Id.StartsWith(TEXT("GRIP_")) || Id.StartsWith(TEXT("STOCK_")) || Id.StartsWith(TEXT("MAG_")) || Id.StartsWith(TEXT("LIGHT_"))) { Parts = { TEXT("Scrap Metal x4"), TEXT("Polymer x3"), TEXT("Electronics x4") }; }
+    else if (Id == TEXT("MEDKIT")) { Parts = { TEXT("Chemicals x4"), TEXT("Polymer x2") }; }
+    else if (Id == TEXT("ARMOR_REPAIR_KIT") || Id == TEXT("HELMET_REPAIR_KIT")) { Parts = { TEXT("Scrap Metal x3"), TEXT("Polymer x3") }; }
+    else if (Id == TEXT("BANDAGE")) { Parts = { TEXT("Chemicals x2"), TEXT("Polymer x1") }; }
+    else if (Id == TEXT("SPLINT")) { Parts = { TEXT("Scrap Metal x2"), TEXT("Polymer x2") }; }
+    else if (Id == TEXT("SURGERY_KIT")) { Parts = { TEXT("Chemicals x6"), TEXT("Polymer x4"), TEXT("Electronics x1") }; }
+    else return FText::FromString(TEXT("Raw material / not craftable."));
+    return FText::FromString(FString::Printf(TEXT("Output: %d per batch | Materials: %s"), Output, *FString::Join(Parts, TEXT(", "))));
+}
 bool UFrontierGameInstance::AddCredits(int32 Amount)
 {
     if (Amount <= 0) return false;
